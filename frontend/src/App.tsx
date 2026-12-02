@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { LoginView } from './components/LoginView';
 import { PanelOperativo } from './components/PanelOperativo';
+import { ChatBotWidget } from './components/ChatBotWidget';
 import { obtenerToken, obtenerUsuario, rutaPorDefectoRol } from './utils/sesion';
 
 function RutaProtegida({ children }: { children: ReactNode }) {
@@ -57,6 +58,7 @@ export default function App() {
         />
         <Route path="*" element={<Navigate to={inicio} replace />} />
       </Routes>
+      <ChatBotWidget />
     </BrowserRouter>
   );
 }

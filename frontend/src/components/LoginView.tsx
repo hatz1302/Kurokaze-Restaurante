@@ -44,17 +44,27 @@ export function LoginView() {
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100 flex items-center justify-center p-4">
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.04] p-7 shadow-xl">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-400">
-            <Flame className="w-6 h-6" />
+        <div className="flex flex-col items-center text-center mb-5">
+          <div className="flex items-center justify-center gap-3.5">
+            <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.2)]">
+              <Flame className="w-6 h-6" />
+            </div>
+            <div className="text-left">
+              <span className="font-jp-sub block text-[11px] tracking-[0.35em] text-amber-400 font-semibold">
+                黒風 · クロカゼ
+              </span>
+              <span className="font-japonesa block text-3xl font-extrabold tracking-[0.2em] bg-gradient-to-r from-amber-100 via-amber-300 to-orange-400 bg-clip-text text-transparent leading-tight">
+                KUROKAZE
+              </span>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-wide">KUROKAZE</h1>
-            <p className="text-xs text-neutral-400">Restaurante · Bar Japonés</p>
-          </div>
+
+          <p className="mt-2.5 text-xs tracking-[0.18em] uppercase text-neutral-400">
+            Restaurante · Bar Japonés
+          </p>
         </div>
 
-        <p className="text-sm text-neutral-400 mb-6">
+        <p className="text-sm text-neutral-400 mb-6 text-center">
           Inicia sesión con tu cuenta de staff para operar según tu rol.
         </p>
 
@@ -64,7 +74,7 @@ export function LoginView() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 text-left">
           <div>
             <label className="block text-xs text-neutral-400 mb-1">Correo</label>
             <div className="relative">
@@ -73,7 +83,7 @@ export function LoginView() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl bg-neutral-900 border border-white/10 pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:border-amber-400"
+                className="w-full rounded-xl bg-neutral-900 border border-white/10 pl-9 pr-3 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-amber-400"
                 required
               />
             </div>
@@ -87,7 +97,7 @@ export function LoginView() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl bg-neutral-900 border border-white/10 pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:border-amber-400"
+                className="w-full rounded-xl bg-neutral-900 border border-white/10 pl-9 pr-3 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-amber-400"
                 required
               />
             </div>
@@ -96,14 +106,14 @@ export function LoginView() {
           <button
             type="submit"
             disabled={cargando}
-            className="w-full rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-neutral-950 font-semibold py-2.5 text-sm transition"
+            className="w-full rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-neutral-950 font-semibold py-2.5 text-sm transition cursor-pointer"
           >
             {cargando ? 'Verificando JWT...' : 'Entrar a Kurokaze'}
           </button>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-white/10 text-xs text-neutral-400 space-y-1">
-          <p className="font-medium text-neutral-300">Usuarios de prueba (pass: 123456):</p>
+        <div className="mt-6 pt-4 border-t border-white/10 text-xs text-neutral-400 space-y-1 text-center">
+          <p className="font-medium text-neutral-300">Usuarios de prueba:</p>
           <p>Mozo: <span className="text-neutral-200">mozo@kurokaze.pe</span></p>
           <p>Cocinero: <span className="text-neutral-200">cocina@kurokaze.pe</span></p>
           <p>Cajero: <span className="text-neutral-200">caja@kurokaze.pe</span></p>

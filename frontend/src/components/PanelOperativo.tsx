@@ -31,6 +31,58 @@ const money = (v: number) =>
     minimumFractionDigits: 2,
   });
 
+const normalizarSeccion = (prod: Producto): string => {
+  const cat = (prod.categoria || '').trim();
+  if (cat) {
+    if (cat.toLowerCase().includes('ramen')) return 'Ramen';
+    if (cat.toLowerCase().includes('sushi') || cat.toLowerCase().includes('maki')) return 'Sushi & Makis';
+    if (cat.toLowerCase().includes('bebida')) return 'Bebidas';
+    if (cat.toLowerCase().includes('postre')) return 'Postres';
+    if (cat.toLowerCase().includes('entrada')) return 'Entradas';
+    return cat;
+  }
+
+  const n = prod.nombre.toLowerCase();
+  if (n.includes('ramen')) return 'Ramen';
+  if (n.includes('maki') || n.includes('nigiri') || n.includes('sushi')) return 'Sushi & Makis';
+  if (n.includes('tiradito')) return 'Tiraditos';
+  if (n.includes('poke')) return 'Pokes';
+  if (n.includes('alita')) return 'Alitas';
+  if (
+    n.includes('gyoza') ||
+    n.includes('edamame') ||
+    n.includes('yakitori') ||
+    n.includes('karaage') ||
+    n.includes('taco') ||
+    n.includes('tartar') ||
+    n.includes('misoshiru')
+  ) {
+    return 'Entradas';
+  }
+  if (
+    n.includes('te') ||
+    n.includes('té') ||
+    n.includes('matcha') ||
+    n.includes('ocha') ||
+    n.includes('mugicha') ||
+    n.includes('soda') ||
+    n.includes('jarra') ||
+    n.includes('limonada') ||
+    n.includes('kola') ||
+    n.includes('agua') ||
+    n.includes('sake') ||
+    n.includes('cerveza') ||
+    n.includes('ramune')
+  ) {
+    return 'Bebidas';
+  }
+  if (n.includes('mochi') || n.includes('cheesecake')) return 'Postres';
+  if (n.includes('adicional') || n.includes('arroz') || n.includes('fideo') || n.includes('ensalada')) {
+    return 'Guarniciones';
+  }
+  return 'Fondos';
+};
+
 interface PanelOperativoProps {
   vista: 'mesas' | 'cocina' | 'caja' | 'admin';
 }
@@ -44,8 +96,11 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
   const [productos, setProductos] = useState<Producto[]>([]);
   const [ordenes, setOrdenes] = useState<Orden[]>([]);
   const [pisoActivo, setPisoActivo] = useState<number | 'TODOS'>('TODOS');
+  const [seccionCarta, setSeccionCarta] = useState<string>('TODOS');
+  const [seccionDisponibilidad, setSeccionDisponibilidad] = useState<string>('TODOS');
   const [mesaSeleccionadaCodigo, setMesaSeleccionadaCodigo] = useState<string | null>(null);
-  const [metodoPago, setMetodoPago] = useState<MetodoPago>('Efectivo');
+  const [ordenCajaId, setOrdenCajaId] = useState<string | null>(null);
+  const [metodoPago, setMetodoPago] = useState<MetodoPago>(METODOS_PAGO[0]);
   const [montoRecibido, setMontoRecibido] = useState<string>('');
   const [tipoBoleta, setTipoBoleta] = useState<'SIMPLE' | 'DNI'>('SIMPLE');
   const [dniCliente, setDniCliente] = useState<string>('');
@@ -119,6 +174,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
 
     socket.on('orden:por_cobrar', (orden: Orden) => {
       cargarTodo(token);
+      setOrdenCajaId((prev) => prev ?? orden._id);
       if (usuario.rol === 'Cajero' || usuario.rol === 'Admin') {
         mostrarAviso(`Mesa ${orden.mesaCodigo} pidió cuenta (${money(orden.total)})`);
       }
@@ -140,6 +196,54 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
     };
   }, [token, usuario?.rol]);
 
+  const seccionesDisponibles = useMemo(() => {
+    const ordenPreferido = [
+      'Ramen',
+      'Sushi & Makis',
+      'Tiraditos',
+      'Entradas',
+      'Fondos',
+      'Pokes',
+      'Alitas',
+      'Bebidas',
+      'Guarniciones',
+      'Postres',
+    ];
+    const encontradas = Array.from(new Set(productos.map(normalizarSeccion)));
+    encontradas.sort((a, b) => {
+      const ia = ordenPreferido.indexOf(a);
+      const ib = ordenPreferido.indexOf(b);
+      if (ia === -1 && ib === -1) return a.localeCompare(b);
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+    });
+    return encontradas;
+  }, [productos]);
+
+  const productosCartaFiltrados = useMemo(() => {
+    if (seccionCarta === 'TODOS') return productos;
+    return productos.filter((p) => normalizarSeccion(p) === seccionCarta);
+  }, [productos, seccionCarta]);
+
+  const productosDisponibilidadFiltrados = useMemo(() => {
+    if (seccionDisponibilidad === 'TODOS') return productos;
+    return productos.filter((p) => normalizarSeccion(p) === seccionDisponibilidad);
+  }, [productos, seccionDisponibilidad]);
+
+  const ordenesPorCobrar = useMemo(
+    () =>
+      ordenes.filter(
+        (o) => ['POR_COBRAR', 'LISTO', 'EN_COCINA', 'CREADO'].includes(o.estado) && o.items.length > 0
+      ),
+    [ordenes]
+  );
+
+  const ordenActivaCaja = useMemo(() => {
+    if (!ordenesPorCobrar.length) return null;
+    return ordenesPorCobrar.find((o) => o._id === ordenCajaId) || ordenesPorCobrar[0];
+  }, [ordenesPorCobrar, ordenCajaId]);
+
   if (!token || !usuario) return null;
 
   const mesaSeleccionada = mesas.find((m) => m.codigo === mesaSeleccionadaCodigo) || null;
@@ -153,19 +257,25 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
     pisoActivo === 'TODOS' ? mesas : mesas.filter((m) => m.piso === pisoActivo);
 
   const ordenesCocina = ordenes.filter((o) => o.estado === 'EN_COCINA');
-  const ordenesPorCobrar = ordenes.filter(
-    (o) => ['POR_COBRAR', 'LISTO', 'EN_COCINA', 'CREADO'].includes(o.estado) && o.items.length > 0
-  );
 
   const abrirMesaYOrden = async (mesaCodigo: string) => {
     setMesaSeleccionadaCodigo(mesaCodigo);
     if (!['Mozo', 'Admin'].includes(usuario.rol)) return;
-    const res = await fetch(`${API_URL}/ordenes`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({ mesaCodigo }),
-    });
-    if (res.ok) await cargarTodo(token);
+    try {
+      const res = await fetch(`${API_URL}/ordenes`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ mesaCodigo }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        mostrarAviso(data.message || 'No se pudo abrir la mesa');
+        return;
+      }
+      await cargarTodo(token);
+    } catch {
+      mostrarAviso('Error de conexión al abrir la mesa');
+    }
   };
 
   const modificarCantidad = async (orden: Orden, productoId: string, delta: number) => {
@@ -180,69 +290,118 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
       cantidad,
     }));
 
-    const res = await fetch(`${API_URL}/ordenes/${orden._id}/items`, {
-      method: 'PUT',
-      headers: authHeaders,
-      body: JSON.stringify({ items: itemsPayload }),
-    });
-    if (res.ok) await cargarTodo(token);
+    try {
+      const res = await fetch(`${API_URL}/ordenes/${orden._id}/items`, {
+        method: 'PUT',
+        headers: authHeaders,
+        body: JSON.stringify({ items: itemsPayload }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        mostrarAviso(data.message || 'No se pudo actualizar la orden');
+        return;
+      }
+      await cargarTodo(token);
+    } catch {
+      mostrarAviso('Error de conexión al actualizar ítems');
+    }
   };
 
   const enviarOrdenACocina = async (ordenId: string) => {
-    const res = await fetch(`${API_URL}/ordenes/${ordenId}/cocina`, {
-      method: 'PATCH',
-      headers: authHeaders,
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      mostrarAviso(data.message || 'No se pudo enviar a cocina');
-      return;
+    try {
+      const res = await fetch(`${API_URL}/ordenes/${ordenId}/cocina`, {
+        method: 'PATCH',
+        headers: authHeaders,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        mostrarAviso(data.message || 'No se pudo enviar a cocina');
+        return;
+      }
+      mostrarAviso('Orden enviada a cocina/barra');
+      await cargarTodo(token);
+    } catch {
+      mostrarAviso('Error de conexión al enviar a cocina');
     }
-    mostrarAviso('Orden enviada a cocina/barra');
-    await cargarTodo(token);
   };
 
   const pedirCuenta = async (ordenId: string) => {
-    const res = await fetch(`${API_URL}/ordenes/${ordenId}/pedir-cuenta`, {
-      method: 'PATCH',
-      headers: authHeaders,
-    });
-    if (res.ok) {
+    try {
+      const res = await fetch(`${API_URL}/ordenes/${ordenId}/pedir-cuenta`, {
+        method: 'PATCH',
+        headers: authHeaders,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        mostrarAviso(data.message || 'No se pudo solicitar la cuenta');
+        return;
+      }
+      setOrdenCajaId(ordenId);
       mostrarAviso('Cuenta solicitada a Caja');
       await cargarTodo(token);
+    } catch {
+      mostrarAviso('Error de conexión al pedir cuenta');
     }
   };
 
   const cancelarYLiberarMesa = async (ordenId: string) => {
-    const res = await fetch(`${API_URL}/ordenes/${ordenId}/cancelar`, {
-      method: 'PATCH',
-      headers: authHeaders,
-    });
-    if (res.ok) {
+    try {
+      const res = await fetch(`${API_URL}/ordenes/${ordenId}/cancelar`, {
+        method: 'PATCH',
+        headers: authHeaders,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        mostrarAviso(data.message || 'No se pudo cancelar la orden');
+        return;
+      }
       setMesaSeleccionadaCodigo(null);
       mostrarAviso('Orden cancelada y mesa liberada');
       await cargarTodo(token);
+    } catch {
+      mostrarAviso('Error de conexión al cancelar la orden');
     }
   };
 
   const marcarListaEnCocina = async (ordenId: string) => {
-    const res = await fetch(`${API_URL}/ordenes/${ordenId}/listo`, {
-      method: 'PATCH',
-      headers: authHeaders,
-    });
-    if (res.ok) {
+    try {
+      const res = await fetch(`${API_URL}/ordenes/${ordenId}/listo`, {
+        method: 'PATCH',
+        headers: authHeaders,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        mostrarAviso(data.message || 'No se pudo marcar como lista');
+        return;
+      }
       mostrarAviso('Pedido marcado como LISTO');
       await cargarTodo(token);
+    } catch {
+      mostrarAviso('Error de conexión al marcar pedido listo');
     }
   };
 
   const toggleAgotado = async (prod: Producto) => {
-    const res = await fetch(`${API_URL}/productos/${prod._id}/disponibilidad`, {
-      method: 'PATCH',
-      headers: authHeaders,
-      body: JSON.stringify({ disponible: prod.disponible === false ? true : false }),
-    });
-    if (res.ok) await cargarTodo(token);
+    const nuevoEstado = prod.disponible === false ? true : false;
+    try {
+      const res = await fetch(`${API_URL}/productos/${prod._id}/disponibilidad`, {
+        method: 'PATCH',
+        headers: authHeaders,
+        body: JSON.stringify({ disponible: nuevoEstado }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        mostrarAviso(data.message || `No se pudo cambiar disponibilidad de "${prod.nombre}"`);
+        return;
+      }
+      setProductos((prev) => prev.map((p) => (p._id === prod._id ? data : p)));
+      mostrarAviso(
+        `"${prod.nombre}" marcado como ${nuevoEstado ? 'DISPONIBLE' : 'AGOTADO'}`
+      );
+      await cargarTodo(token);
+    } catch {
+      mostrarAviso('Error de conexión al actualizar disponibilidad');
+    }
   };
 
   const cobrarOrden = async (orden: Orden) => {
@@ -266,32 +425,40 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
       }
     }
 
-    const res = await fetch(`${API_URL}/ordenes/${orden._id}/pagar`, {
-      method: 'POST',
-      headers: authHeaders,
-      body: JSON.stringify({
-        metodo: metodoPago,
-        montoRecibido: recibido,
-        liberarMesa: true,
-        cliente: {
-          dni: tipoBoleta === 'DNI' ? dniLimpio : '',
-          nombre: tipoBoleta === 'DNI' ? nombreCliente.trim() : '',
-        },
-      }),
-    });
+    try {
+      const res = await fetch(`${API_URL}/ordenes/${orden._id}/pagar`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          metodo: metodoPago,
+          montoRecibido: recibido,
+          liberarMesa: true,
+          cliente: {
+            dni: tipoBoleta === 'DNI' ? dniLimpio : '',
+            nombre: tipoBoleta === 'DNI' ? nombreCliente.trim() : '',
+          },
+        }),
+      });
 
-    const data = await res.json();
-    if (!res.ok) {
-      mostrarAviso(data.message || 'Error al cobrar');
-      return;
+      const data = await res.json();
+      if (!res.ok) {
+        mostrarAviso(data.message || 'Error al cobrar');
+        return;
+      }
+
+      setBoletaEmitida(data.orden);
+      setMontoRecibido('');
+      setDniCliente('');
+      setNombreCliente('');
+      setOrdenCajaId(null);
+      if (mesaSeleccionadaCodigo === orden.mesaCodigo) {
+        setMesaSeleccionadaCodigo(null);
+      }
+      mostrarAviso(`Cobrado con ${metodoPago} · Comprobante: ${data.comprobante}`);
+      await cargarTodo(token);
+    } catch {
+      mostrarAviso('Error de conexión al procesar el pago');
     }
-
-    setBoletaEmitida(data.orden);
-    setMontoRecibido('');
-    setDniCliente('');
-    setNombreCliente('');
-    mostrarAviso(`Cobrado con ${metodoPago} · Comprobante: ${data.comprobante}`);
-    await cargarTodo(token);
   };
 
   const mostrarMesas = vista === 'mesas' || vista === 'admin';
@@ -302,15 +469,30 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
     .filter((o) => o.estado === 'PAGADO')
     .reduce((acc, o) => acc + o.total, 0);
 
+  const efectivoNum = Number(montoRecibido);
+  const vueltoEstimado =
+    ordenActivaCaja && metodoPago === 'Efectivo' && !Number.isNaN(efectivoNum) && efectivoNum >= ordenActivaCaja.total
+      ? Number((efectivoNum - ordenActivaCaja.total).toFixed(2))
+      : 0;
+
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100">
-      <header className="border-b border-white/10 bg-neutral-900/70 backdrop-blur sticky top-0 z-20 print:hidden">
+    <div className="min-h-screen bg-neutral-950 text-neutral-100 text-left">
+      <header className="border-b border-white/10 bg-neutral-900/80 backdrop-blur sticky top-0 z-20 print:hidden">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <Flame className="w-6 h-6 text-amber-400"/>
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-400">
+              <Flame className="w-5 h-5" />
+            </div>
             <div>
-              <h1 className="font-bold tracking-wide text-lg leading-none">KUROKAZE</h1>
-              <span className="text-xs text-neutral-400">Ruta activa: /{vista}</span>
+              <span className="font-jp-sub block text-[10px] tracking-[0.3em] text-amber-400/90 font-semibold leading-none">
+                黒風 · クロカゼ
+              </span>
+              <span className="font-japonesa block font-extrabold tracking-[0.18em] text-lg sm:text-xl bg-gradient-to-r from-amber-100 via-amber-300 to-orange-400 bg-clip-text text-transparent leading-tight">
+                KUROKAZE
+              </span>
+              <span className="block text-[11px] text-neutral-400 leading-tight">
+                Ruta activa: /{vista}
+              </span>
             </div>
           </div>
 
@@ -325,9 +507,9 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
             </span>
             <button
               onClick={cerrarSesion}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5"/> Salir
+              <LogOut className="w-3.5 h-3.5" /> Salir
             </button>
           </div>
         </div>
@@ -336,7 +518,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
       {aviso && (
         <div className="max-w-7xl mx-auto px-4 pt-4 print:hidden">
           <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-sm text-emerald-200 flex items-center gap-2">
-            <Bell className="w-4 h-4 shrink-0 text-emerald-300"/>
+            <Bell className="w-4 h-4 shrink-0 text-emerald-300" />
             <span>{aviso}</span>
           </div>
         </div>
@@ -348,14 +530,14 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-semibold text-base flex items-center gap-2">
-                  <UtensilsCrossed className="w-4 h-4 text-amber-400"/> Mesas y Zonas
+                  <UtensilsCrossed className="w-4 h-4 text-amber-400" /> Mesas y Zonas
                 </h2>
                 <div className="flex items-center gap-1.5">
                   {(['TODOS', 1, 2, 3] as const).map((p) => (
                     <button
                       key={String(p)}
                       onClick={() => setPisoActivo(p)}
-                      className={`px-2.5 py-1 rounded-lg text-xs border transition ${
+                      className={`px-2.5 py-1 rounded-lg text-xs border transition cursor-pointer ${
                         pisoActivo === p
                           ? 'bg-amber-500 text-neutral-950 font-semibold border-amber-400'
                           : 'bg-white/5 text-neutral-300 border-white/10 hover:bg-white/10'
@@ -389,7 +571,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                   <button
                     key={mesa._id}
                     onClick={() => abrirMesaYOrden(mesa.codigo)}
-                    className={`p-3.5 rounded-2xl border text-left transition ${estilo.claseTarjeta} ${
+                    className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${estilo.claseTarjeta} ${
                       seleccionada ? 'ring-2 ring-amber-400' : ''
                     }`}
                   >
@@ -421,10 +603,34 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs text-neutral-400">Carta Kurokaze:</p>
-                  <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
-                    {productos.map((prod) => {
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs text-neutral-400">Carta Kurokaze por secciones:</p>
+                    <span className="text-[11px] text-neutral-500">
+                      {productosCartaFiltrados.length} ítems
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 pb-1">
+                    {(['TODOS', ...seccionesDisponibles] as const).map((sec) => (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => setSeccionCarta(sec)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] border transition cursor-pointer ${
+                          seccionCarta === sec
+                            ? 'bg-amber-500 text-neutral-950 font-semibold border-amber-400'
+                            : 'bg-neutral-900 text-neutral-300 border-white/10 hover:bg-white/10'
+                        }`}
+                      >
+                        {sec === 'TODOS' ? 'Todas las secciones' : sec}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">
+                    {productosCartaFiltrados.map((prod) => {
                       const agotado = prod.disponible === false;
+                      const seccion = normalizarSeccion(prod);
                       return (
                         <div
                           key={prod._id}
@@ -437,6 +643,9 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                           <div>
                             <p className="font-medium text-neutral-100">
                               {prod.nombre}{' '}
+                              <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-amber-300/90 border border-white/10">
+                                {seccion}
+                              </span>
                               {agotado && (
                                 <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">
                                   Agotado
@@ -448,9 +657,9 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                           <button
                             disabled={agotado}
                             onClick={() => modificarCantidad(ordenActivaMesa, prod._id, 1)}
-                            className="p-1.5 rounded-lg bg-amber-500 disabled:bg-neutral-700 text-neutral-950 hover:bg-amber-400"
+                            className="p-1.5 rounded-lg bg-amber-500 disabled:bg-neutral-700 text-neutral-950 hover:bg-amber-400 cursor-pointer"
                           >
-                            <Plus className="w-3.5 h-3.5"/>
+                            <Plus className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       );
@@ -475,9 +684,9 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                           <span>{money(it.cantidad * it.precioUnitario)}</span>
                           <button
                             onClick={() => modificarCantidad(ordenActivaMesa, it.productoId, -1)}
-                            className="p-1 rounded bg-white/10 hover:bg-white/20"
+                            className="p-1 rounded bg-white/10 hover:bg-white/20 cursor-pointer"
                           >
-                            <Minus className="w-3 h-3"/>
+                            <Minus className="w-3 h-3" />
                           </button>
                         </div>
                       </div>
@@ -489,22 +698,22 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button
                       onClick={() => enviarOrdenACocina(ordenActivaMesa._id)}
-                      className="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-semibold text-xs inline-flex items-center justify-center gap-1.5"
+                      className="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <Send className="w-3.5 h-3.5"/> Enviar a Cocina
+                      <Send className="w-3.5 h-3.5" /> Enviar a Cocina
                     </button>
                     <button
                       onClick={() => pedirCuenta(ordenActivaMesa._id)}
-                      className="py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-neutral-950 font-semibold text-xs inline-flex items-center justify-center gap-1.5"
+                      className="py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-neutral-950 font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <Receipt className="w-3.5 h-3.5"/> Pedir cuenta a Caja
+                      <Receipt className="w-3.5 h-3.5" /> Pedir cuenta a Caja
                     </button>
                   </div>
                 )}
 
                 <button
                   onClick={() => cancelarYLiberarMesa(ordenActivaMesa._id)}
-                  className="w-full py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 border border-white/15 hover:border-rose-400/40 text-xs text-rose-200 transition"
+                  className="w-full py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 border border-white/15 hover:border-rose-400/40 text-xs text-rose-200 transition cursor-pointer"
                 >
                   Cancelar orden y liberar mesa
                 </button>
@@ -517,7 +726,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
           {mostrarCocina && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 space-y-4 print:hidden">
               <h3 className="font-semibold text-sm flex items-center gap-2">
-                <ChefHat className="w-4 h-4 text-amber-400"/> Cocina ({ordenesCocina.length} en preparación)
+                <ChefHat className="w-4 h-4 text-amber-400" /> Cocina ({ordenesCocina.length} en preparación)
               </h3>
 
               {ordenesCocina.length === 0 ? (
@@ -536,15 +745,15 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                       <ul className="space-y-1 text-neutral-200">
                         {ord.items.map((i) => (
                           <li key={i.productoId}>
-                            • {i.cantidad}x {i.nombre}
+                            - {i.cantidad}x {i.nombre}
                           </li>
                         ))}
                       </ul>
                       <button
                         onClick={() => marcarListaEnCocina(ord._id)}
-                        className="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-semibold inline-flex items-center justify-center gap-1.5"
+                        className="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        <CheckCircle2 className="w-4 h-4"/> Marcar LISTO
+                        <CheckCircle2 className="w-4 h-4" /> Marcar LISTO
                       </button>
                     </div>
                   ))}
@@ -552,9 +761,26 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
               )}
 
               <div className="pt-3 border-t border-white/10 space-y-2">
-                <p className="text-xs font-medium text-neutral-300">Disponibilidad de carta (Agotados):</p>
+                <p className="text-xs font-medium text-neutral-300">Disponibilidad de carta por sección:</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(['TODOS', ...seccionesDisponibles] as const).map((sec) => (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => setSeccionDisponibilidad(sec)}
+                      className={`px-2 py-0.5 rounded-full text-[10px] border transition cursor-pointer ${
+                        seccionDisponibilidad === sec
+                          ? 'bg-amber-500 text-neutral-950 font-semibold border-amber-400'
+                          : 'bg-neutral-900 text-neutral-300 border-white/10 hover:bg-white/10'
+                      }`}
+                    >
+                      {sec === 'TODOS' ? 'Todas' : sec}
+                    </button>
+                  ))}
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
-                  {productos.map((prod) => {
+                  {productosDisponibilidadFiltrados.map((prod) => {
                     const agotado = prod.disponible === false;
                     return (
                       <div
@@ -563,14 +789,15 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                       >
                         <span className="truncate pr-2">{prod.nombre}</span>
                         <button
+                          type="button"
                           onClick={() => toggleAgotado(prod)}
-                          className={`px-2.5 py-1 rounded-lg font-medium inline-flex items-center gap-1 shrink-0 ${
+                          className={`px-2.5 py-1 rounded-lg font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer ${
                             agotado
                               ? 'bg-rose-500/20 text-rose-200 border border-rose-400/40'
                               : 'bg-emerald-500/15 text-emerald-200 border border-emerald-400/30'
                           }`}
                         >
-                          <Ban className="w-3 h-3"/>
+                          <Ban className="w-3 h-3" />
                           {agotado ? 'Agotado' : 'Disponible'}
                         </button>
                       </div>
@@ -578,6 +805,169 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                   })}
                 </div>
               </div>
+            </div>
+          )}
+
+          {mostrarCaja && (
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 space-y-4 print:hidden">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-sm flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-amber-400" /> Caja y Cobros ({ordenesPorCobrar.length} órdenes)
+                </h3>
+              </div>
+
+              {ordenesPorCobrar.length === 0 ? (
+                <p className="text-xs text-neutral-400">No hay órdenes pendientes de cobro.</p>
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    {ordenesPorCobrar.map((ord) => {
+                      const activa = ordenActivaCaja?._id === ord._id;
+                      return (
+                        <button
+                          key={ord._id}
+                          type="button"
+                          onClick={() => setOrdenCajaId(ord._id)}
+                          className={`px-3 py-1.5 rounded-xl text-xs border transition cursor-pointer ${
+                            activa
+                              ? 'bg-amber-500 text-neutral-950 font-semibold border-amber-400'
+                              : 'bg-neutral-900 text-neutral-200 border-white/10 hover:bg-white/10'
+                          }`}
+                        >
+                          Mesa {ord.mesaCodigo} · {money(ord.total)} ({ord.estado})
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {ordenActivaCaja && (
+                    <div className="rounded-xl bg-neutral-900/80 border border-white/10 p-3.5 space-y-3 text-xs">
+                      <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                        <div>
+                          <p className="font-bold text-sm text-neutral-100">
+                            Mesa {ordenActivaCaja.mesaCodigo} · {ordenActivaCaja.codigo}
+                          </p>
+                          <span className="text-[11px] text-amber-300">
+                            Estado: {ordenActivaCaja.estado}
+                          </span>
+                        </div>
+                        <span className="font-bold text-base text-emerald-400">
+                          {money(ordenActivaCaja.total)}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        {ordenActivaCaja.items.map((it) => (
+                          <div key={it.productoId} className="flex justify-between text-neutral-300">
+                            <span>
+                              {it.cantidad}x {it.nombre}
+                            </span>
+                            <span>{money(it.cantidad * it.precioUnitario)}</span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="space-y-1.5 pt-1">
+                        <p className="text-[11px] text-neutral-400">Método de pago:</p>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                          {METODOS_PAGO.map((m) => (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => setMetodoPago(m)}
+                              className={`py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
+                                metodoPago === m
+                                  ? 'bg-amber-500 text-neutral-950 border-amber-400 font-semibold'
+                                  : 'bg-neutral-950 text-neutral-300 border-white/10 hover:bg-white/5'
+                              }`}
+                            >
+                              {m}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {metodoPago === 'Efectivo' && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-[11px] text-neutral-400 mb-1">
+                              Efectivo recibido (S/)
+                            </label>
+                            <input
+                              type="number"
+                              step="0.10"
+                              min={0}
+                              value={montoRecibido}
+                              onChange={(e) => setMontoRecibido(e.target.value)}
+                              placeholder={ordenActivaCaja.total.toFixed(2)}
+                              className="w-full rounded-xl bg-neutral-950 border border-white/10 px-3 py-2 text-xs text-neutral-100 focus:outline-none focus:border-amber-400"
+                            />
+                          </div>
+                          <div className="rounded-xl bg-neutral-950 border border-white/10 px-3 py-2 flex flex-col justify-center">
+                            <span className="text-[11px] text-neutral-400">Vuelto estimado</span>
+                            <span className="font-bold text-emerald-400">{money(vueltoEstimado)}</span>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="space-y-2 pt-1">
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setTipoBoleta('SIMPLE')}
+                            className={`flex-1 py-1.5 rounded-lg border text-xs cursor-pointer ${
+                              tipoBoleta === 'SIMPLE'
+                                ? 'bg-sky-500/20 border-sky-400 text-sky-200 font-semibold'
+                                : 'bg-neutral-950 border-white/10 text-neutral-400'
+                            }`}
+                          >
+                            Boleta Simple
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setTipoBoleta('DNI')}
+                            className={`flex-1 py-1.5 rounded-lg border text-xs cursor-pointer ${
+                              tipoBoleta === 'DNI'
+                                ? 'bg-sky-500/20 border-sky-400 text-sky-200 font-semibold'
+                                : 'bg-neutral-950 border-white/10 text-neutral-400'
+                            }`}
+                          >
+                            Con DNI
+                          </button>
+                        </div>
+
+                        {tipoBoleta === 'DNI' && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              maxLength={8}
+                              value={dniCliente}
+                              onChange={(e) => setDniCliente(e.target.value.replace(/\D/g, ''))}
+                              placeholder="DNI (8 dígitos)"
+                              className="rounded-xl bg-neutral-950 border border-white/10 px-3 py-2 text-xs text-neutral-100 focus:outline-none focus:border-amber-400"
+                            />
+                            <input
+                              type="text"
+                              value={nombreCliente}
+                              onChange={(e) => setNombreCliente(e.target.value)}
+                              placeholder="Nombre cliente (opcional)"
+                              className="rounded-xl bg-neutral-950 border border-white/10 px-3 py-2 text-xs text-neutral-100 focus:outline-none focus:border-amber-400"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => cobrarOrden(ordenActivaCaja)}
+                        className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold text-xs transition cursor-pointer"
+                      >
+                        Cobrar {money(ordenActivaCaja.total)} y emitir boleta
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -615,7 +1005,6 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                   </span>
                 </div>
 
-                {/* Mini resumen por método de pago */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                   {(['Efectivo', 'Yape', 'Plin', 'Tarjeta'] as const).map((m) => (
                     <div
@@ -628,7 +1017,6 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                   ))}
                 </div>
 
-                {/* Tabla de boletas emitidas */}
                 {ventasHoy.length === 0 ? (
                   <p className="text-xs text-neutral-400">Aún no hay ventas cobradas hoy.</p>
                 ) : (
@@ -669,7 +1057,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                                 <button
                                   type="button"
                                   onClick={() => setBoletaEmitida(venta)}
-                                  className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-neutral-100"
+                                  className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-neutral-100 cursor-pointer"
                                 >
                                   Ver boleta
                                 </button>
@@ -685,7 +1073,6 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
             );
           })()}
 
-          {/* Boleta de Venta estilo ticket (Simple o con DNI) */}
           {boletaEmitida && (
             <div className="rounded-2xl border border-white/20 bg-white text-neutral-950 p-5 space-y-3 text-xs shadow-lg max-w-md mx-auto">
               <div className="text-center border-b border-dashed border-neutral-300 pb-3 space-y-0.5">
@@ -735,7 +1122,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                     <span className="col-span-6 pr-1">{it.nombre}</span>
                     <span className="col-span-2 text-center">{it.cantidad}</span>
                     <span className="col-span-4 text-right">
-                 {money(it.cantidad * it.precioUnitario)}
+                      {money(it.cantidad * it.precioUnitario)}
                     </span>
                   </div>
                 ))}
@@ -779,13 +1166,13 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
               <div className="pt-2 flex gap-2 print:hidden">
                 <button
                   onClick={() => window.print()}
-                  className="flex-1 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white font-semibold inline-flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Printer className="w-3.5 h-3.5"/> Imprimir Boleta
+                  <Printer className="w-3.5 h-3.5" /> Imprimir Boleta
                 </button>
                 <button
                   onClick={() => setBoletaEmitida(null)}
-                  className="px-3 py-2 rounded-xl border border-neutral-300 text-neutral-700 hover:bg-neutral-100"
+                  className="px-3 py-2 rounded-xl border border-neutral-300 text-neutral-700 hover:bg-neutral-100 cursor-pointer"
                 >
                   Cerrar
                 </button>

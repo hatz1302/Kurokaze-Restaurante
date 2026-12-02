@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const Usuario = require('../models/Usuario');
 
 const ROLES_VALIDOS = ['Mozo', 'Cocinero', 'Cajero', 'Admin'];
+const JWT_SECRET = process.env.JWT_SECRET || 'kurokaze_dev_secret_key';
 
 const register = async (req, res) => {
   try {
@@ -62,7 +63,7 @@ const login = async (req, res) => {
 
     const token = jwt.sign(
       { id: usuario._id, nombre: usuario.nombre, rol: usuario.rol },
-      process.env.JWT_SECRET,
+      JWT_SECRET,
       { expiresIn: '12h' }
     );
 

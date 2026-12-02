@@ -1,17 +1,36 @@
 const mongoose = require('mongoose');
 
-const productoSchema = new mongoose.Schema({
-  nombre: { type: String, required: true, trim: true },
-  precio: { type: Number, required: true, min: 0 },
-  categoria: {
-    type: String,
-    enum: ['Entrada', 'Ramen & Platos', 'Sushi & Rolls', 'Bar & Bebidas', 'Postre'],
-    default: 'Ramen & Platos'
+const CATEGORIAS_VALIDAS = [
+  'Entrada',
+  'Entradas',
+  'Ramen & Platos',
+  'Ramen',
+  'Sushi & Rolls',
+  'Sushi & Makis',
+  'Tiraditos',
+  'Fondos',
+  'Pokes',
+  'Alitas',
+  'Guarniciones',
+  'Bar & Bebidas',
+  'Bebidas',
+  'Postre',
+  'Postres',
+];
+
+const productoSchema = new mongoose.Schema(
+  {
+    nombre: { type: String, required: true, trim: true },
+    precio: { type: Number, required: true, min: 0 },
+    categoria: {
+      type: String,
+      enum: CATEGORIAS_VALIDAS,
+      default: 'Ramen & Platos',
+    },
+    activo: { type: Boolean, default: true },
+    disponible: { type: Boolean, default: true },
   },
-  activo: { type: Boolean, default: true },
-  disponible: { type: Boolean, default: true }
-}, { timestamps: true });
-
-
+  { timestamps: true }
+);
 
 module.exports = mongoose.model('Producto', productoSchema);
