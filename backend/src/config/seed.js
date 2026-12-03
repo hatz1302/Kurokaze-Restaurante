@@ -179,7 +179,7 @@ const seedDatabase = async () => {
           },
           $set: { categoria: item.categoria },
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
     }
     console.log(`Seed: Carta Kurokaze sincronizada (${CARTA_KUROKAZE.length} ítems)`);
