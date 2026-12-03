@@ -4,7 +4,7 @@ import { Flame, Lock, Mail } from 'lucide-react';
 import type { Usuario } from '../types/kurokaze';
 import { guardarSesion, rutaPorDefectoRol } from '../utils/sesion';
 
-const API_URL = 'http://localhost:4000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
 export function LoginView() {
   const navigate = useNavigate();
