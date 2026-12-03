@@ -89,7 +89,7 @@ const listarOrdenes = async (req, res) => {
 
 const abrirOrden = async (req, res) => {
   try {
-    const { mesaCodigo } = req.body;
+    const { mesaCodigo, comensales } = req.body || {};
     if (!mesaCodigo) {
       return res.status(400).json({ message: 'El código de mesa es obligatorio' });
     }
@@ -108,9 +108,14 @@ const abrirOrden = async (req, res) => {
       }
     }
 
+    if (!Number.isInteger(comensales) || comensales < 1 || comensales > mesa.capacidad) {
+      return res.status(400).json({ message: `Indica entre 1 y ${mesa.capacidad} comensales` });
+    }
+
     const nuevaOrden = await Orden.create({
       codigo: generarCodigoOrden(),
       mesaCodigo: mesa.codigo,
+      comensales,
       mozoId: req.usuario?.id || null,
       items: [],
       estado: 'CREADO',
