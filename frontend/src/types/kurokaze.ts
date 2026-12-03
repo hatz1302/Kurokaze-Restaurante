@@ -41,6 +41,7 @@ export interface Orden {
   _id: string;
   codigo: string;
   mesaCodigo: string;
+  comensales?: number | null;
   items: ItemOrden[];
   estado: EstadoOrden;
   total: number;
