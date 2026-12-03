@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { CambiarPasswordView } from './components/CambiarPasswordView';
 import { LoginView } from './components/LoginView';
+import { AdminLayout } from './components/admin/AdminLayout';
 import { PanelOperativo } from './components/PanelOperativo';
 import type { Rol } from './types/kurokaze';
 import { obtenerToken, obtenerUsuario, rutaPorDefectoRol } from './utils/sesion';
@@ -60,10 +61,11 @@ export default function App() {
           path="/admin"
           element={
             <RutaProtegida rol="Admin">
-              <PanelOperativo vista="admin" />
+              <AdminLayout />
             </RutaProtegida>
           }
         />
+        <Route path="/admin/operativo" element={<RutaProtegida rol="Admin"><PanelOperativo vista="admin" /></RutaProtegida>} />
         <Route path="*" element={<Navigate to={inicio} replace />} />
       </Routes>
     </BrowserRouter>
