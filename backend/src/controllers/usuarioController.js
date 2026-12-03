@@ -1,5 +1,5 @@
 const bcrypt = require('bcryptjs');
-const { randomBytes } = require('node:crypto');
+const { randomInt } = require('node:crypto');
 const mongoose = require('mongoose');
 const Usuario = require('../models/Usuario');
 const generarCorreo = require('../utils/generarCorreo');
@@ -11,7 +11,7 @@ const publico = u => ({
   activo: u.activo !== false, debeCambiarPassword: u.debeCambiarPassword === true,
   ultimoAcceso: u.ultimoAcceso || null, createdAt: u.createdAt, updatedAt: u.updatedAt
 });
-const temporal = () => randomBytes(12).toString('base64url') + 'Aa1!';
+const temporal = () => 'Kuro' + randomInt(100000, 1000000);
 const invalidar = (req, id) => req.app.get('io').in('usuario:' + id).disconnectSockets(true);
 
 async function buscar(req, res, next) {
