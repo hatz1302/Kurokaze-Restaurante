@@ -3,7 +3,7 @@ const jwt = require('jsonwebtoken');
 const Usuario = require('../models/Usuario');
 
 const ROLES_VALIDOS = ['Mozo', 'Cocinero', 'Cajero', 'Admin'];
-const JWT_SECRET = process.env.JWT_SECRET || 'kurokaze_dev_secret_key';
+const JWT_SECRET = process.env.JWT_SECRET;
 
 const register = async (req, res) => {
   try {
