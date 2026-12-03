@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame, Lock, Mail } from 'lucide-react';
+import { Flame, Lock, Mail, Eye, EyeOff } from 'lucide-react';
 import type { Usuario } from '../types/kurokaze';
 import { guardarSesion, rutaPorDefectoRol } from '../utils/sesion';
 
@@ -10,6 +10,7 @@ export function LoginView() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [visible, setVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
@@ -94,12 +95,16 @@ export function LoginView() {
             <div className="relative">
               <Lock className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
               <input
-                type="password"
+                type={visible ? "text" : "password"}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl bg-neutral-900 border border-white/10 pl-9 pr-3 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-amber-400"
+                className="w-full rounded-xl bg-neutral-900 border border-white/10 pl-9 pr-12 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-amber-400"
                 required
               />
+              <button type="button" onClick={() => setVisible(v => !v)} aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={visible} className="absolute right-1 inset-y-0 px-3 flex items-center text-neutral-400 hover:text-amber-400">
+                {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
           </div>
 
@@ -108,7 +113,7 @@ export function LoginView() {
             disabled={cargando}
             className="w-full rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-neutral-950 font-semibold py-2.5 text-sm transition cursor-pointer"
           >
-            {cargando ? 'Verificando JWT...' : 'Entrar a Kurokaze'}
+            {cargando ? 'Iniciando sesión...' : 'Entrar a Kurokaze'}
           </button>
         </form>
 
