@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, type FormEvent } from 'react';
+import { io } from 'socket.io-client';
 import { useNavigate } from 'react-router-dom';
 import { Users, LayoutGrid, RefreshCw, Pencil, Plus } from 'lucide-react';
 import { MesaQRModal } from './MesaQRModal';
@@ -6,6 +7,7 @@ import { obtenerToken, limpiarSesion } from '../../utils/sesion';
 type Mesa = { _id: string; codigo: string; piso: number; capacidad: number; activo?: boolean; estado: 'Libre' | 'Ocupada'; ordenActiva: string | null; qrId: string };
 type Accion = { tipo: 'crear' } | { tipo: 'editar' | 'estado'; mesa: Mesa };
 const API = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const SOCKET = import.meta.env.VITE_SOCKET_URL || 'http://localhost:4000';
 const pisos = ['Primer piso', 'Segundo piso', 'Bar'];
 const campo = 'rounded-lg border border-white/15 bg-neutral-900 px-3 py-2 text-sm focus:outline-none focus:border-amber-400';
 const dorado = 'rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-neutral-950 disabled:opacity-50';
@@ -51,6 +53,7 @@ export function MesasView() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  const [conectado, setConectado] = useState(false);
   const [revision, setRevision] = useState(0);
   const [mesaQR, setMesaQR] = useState<Mesa | null>(null);
   const [accion, setAccion] = useState<Accion | null>(null);
@@ -68,6 +71,16 @@ export function MesasView() {
     }
     void cargar();return()=>controller.abort();
   },[token,navigate,revision]);
+  useEffect(() => {
+    if (!token) return;
+    const socket = io(SOCKET, { auth: { token } });
+    const actualizar = () => setRevision(v => v + 1);
+    socket.on('connect', () => { setConectado(true); actualizar(); });
+    socket.on('disconnect', () => setConectado(false));
+    socket.on('connect_error', () => setConectado(false));
+    socket.on('mesa:actualizada', actualizar);
+    return () => { socket.removeAllListeners(); socket.disconnect(); };
+  }, [token]);
   async function guardar(ruta:string,metodo:string,body:object){
     const res=await fetch(API+ruta,{method:metodo,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(res.status===401){limpiarSesion();navigate('/login',{replace:true});throw new Error('Sesión vencida');}
@@ -78,6 +91,7 @@ export function MesasView() {
   const visibles=mesas.filter(m=>m.piso===piso&&(filtro==='todos'||(filtro==='inactivas'?m.activo===false:m.activo!==false&&m.estado===filtro)));
   return <>
     <header className="flex flex-wrap items-center justify-between gap-4 mb-7"><div><p className="text-xs uppercase tracking-widest text-amber-400">Distribución del restaurante</p><h1 className="text-3xl font-semibold mt-2">Mesas y códigos QR</h1><p className="text-sm text-neutral-400 mt-2">Administra las mesas, su ubicación y capacidad.</p></div><div className="flex gap-2 flex-wrap"><button type="button" className={dorado+' flex items-center gap-2'} onClick={()=>{setAviso('');setAccion({tipo:'crear'});}}><Plus size={17}/> Nueva mesa</button><button type="button" disabled={cargando} className={campo+' flex items-center gap-2'} onClick={()=>{setCargando(true);setRevision(v=>v+1);}}><RefreshCw size={16}/> Actualizar</button></div></header>
+    <p role="status" className={'mb-4 text-xs '+(conectado?'text-emerald-300':'text-amber-300')}>{conectado?'● Sincronización en tiempo real activa':'● Sin conexión en tiempo real · Puedes actualizar manualmente'}</p>
     {aviso&&<p role="status" className="mb-4 text-emerald-300 text-sm">{aviso}</p>}
     <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-6">{[{n:'Mesas totales',v:mesas.length},{n:'Mesas habilitadas',v:activas.length},{n:'Mesas ocupadas',v:activas.filter(m=>m.estado==='Ocupada').length},{n:'Capacidad habilitada',v:activas.reduce((s,m)=>s+m.capacidad,0)}].map(x=><div key={x.n} className="rounded-xl border border-white/10 bg-neutral-900 p-4"><LayoutGrid size={19} className="text-amber-400 mb-2"/><p className="text-2xl font-semibold">{cargando||error?'—':x.v}</p><p className="text-sm text-neutral-400">{x.n}</p></div>)}</div>
     <div className="flex flex-wrap items-center gap-2 mb-5">{pisos.map((p,i)=><button type="button" key={p} aria-pressed={piso===i+1} onClick={()=>setPiso(i+1)} className={campo+(piso===i+1?' border-amber-400 text-amber-300':'')}>{p}</button>)}<select aria-label="Filtrar mesas" className={campo+' sm:ml-auto'} value={filtro} onChange={e=>setFiltro(e.target.value)}><option value="todos">Todas</option><option value="Libre">Libres</option><option value="Ocupada">Ocupadas</option><option value="inactivas">Inactivas</option></select></div>
