@@ -17,7 +17,7 @@ for (const folder of ['backend', 'frontend']) {
   } else {
     console.log('Configuracion existente conservada: ' + folder + '/.env');
   }
-  const result = spawnSync('npm', ['ci'], { cwd: dir, stdio: 'inherit', shell: process.platform === 'win32' });
+  const result = spawnSync(process.platform === 'win32' ? 'npm ci' : 'npm', process.platform === 'win32' ? [] : ['ci'], { cwd: dir, stdio: 'inherit', shell: process.platform === 'win32' });
   if (result.error || result.status !== 0) {
     console.error('Error instalando ' + folder, result.error || '');
     process.exit(1);
