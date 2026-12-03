@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { io, type Socket } from 'socket.io-client';
 import {
@@ -91,6 +91,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
   const navigate = useNavigate();
   const token = obtenerToken();
   const usuario = obtenerUsuario();
+  const rol = usuario?.rol;
 
   const [mesas, setMesas] = useState<Mesa[]>([]);
   const [productos, setProductos] = useState<Producto[]>([]);
@@ -108,10 +109,10 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
   const [boletaEmitida, setBoletaEmitida] = useState<Orden | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
-  const mostrarAviso = (msg: string) => {
+  const mostrarAviso = useCallback((msg: string) => {
     setAviso(msg);
     setTimeout(() => setAviso(null), 4000);
-  };
+  }, []);
 
   const authHeaders = useMemo(
     () => ({
@@ -121,12 +122,12 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
     [token]
   );
 
-  const cerrarSesion = () => {
+  const cerrarSesion = useCallback(() => {
     limpiarSesion();
     navigate('/login', { replace: true });
-  };
+  }, [navigate]);
 
-  const cargarTodo = async (jwtToken: string) => {
+  const cargarTodo = useCallback(async (jwtToken: string) => {
     const headers = {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${jwtToken}`,
@@ -150,24 +151,24 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
     } catch {
       mostrarAviso('No se pudo cargar datos del backend');
     }
-  };
+  }, [cerrarSesion, mostrarAviso]);
 
   useEffect(() => {
-    if (!token || !usuario) return;
-    cargarTodo(token);
+    if (!token || !rol) return;
+    const cargaInicial = setTimeout(() => { void cargarTodo(token); }, 0);
 
     const socket: Socket = io(SOCKET_URL);
 
     socket.on('orden:cocina', (orden: Orden) => {
       cargarTodo(token);
-      if (usuario.rol === 'Cocinero' || usuario.rol === 'Admin') {
+      if (rol === 'Cocinero' || rol === 'Admin') {
         mostrarAviso(`Nueva comanda en cocina: Mesa ${orden.mesaCodigo} (${orden.codigo})`);
       }
     });
 
     socket.on('orden:lista', (payload: { mesaCodigo: string; codigo: string }) => {
       cargarTodo(token);
-      if (usuario.rol === 'Mozo' || usuario.rol === 'Admin') {
+      if (rol === 'Mozo' || rol === 'Admin') {
         mostrarAviso(`¡Pedido LISTO para Mesa ${payload.mesaCodigo} (${payload.codigo})! Pasar a recoger`);
       }
     });
@@ -175,14 +176,14 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
     socket.on('orden:por_cobrar', (orden: Orden) => {
       cargarTodo(token);
       setOrdenCajaId((prev) => prev ?? orden._id);
-      if (usuario.rol === 'Cajero' || usuario.rol === 'Admin') {
+      if (rol === 'Cajero' || rol === 'Admin') {
         mostrarAviso(`Mesa ${orden.mesaCodigo} pidió cuenta (${money(orden.total)})`);
       }
     });
 
     socket.on('producto:actualizado', (prod: Producto) => {
       setProductos((prev) => prev.map((p) => (p._id === prod._id ? prod : p)));
-      if (prod.disponible === false && (usuario.rol === 'Mozo' || usuario.rol === 'Admin')) {
+      if (prod.disponible === false && (rol === 'Mozo' || rol === 'Admin')) {
         mostrarAviso(`"${prod.nombre}" marcado como AGOTADO en cocina`);
       }
     });
@@ -192,9 +193,10 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
     socket.on('mesa:actualizada', () => cargarTodo(token));
 
     return () => {
+      clearTimeout(cargaInicial);
       socket.disconnect();
     };
-  }, [token, usuario?.rol]);
+  }, [token, rol, cargarTodo, mostrarAviso]);
 
   const seccionesDisponibles = useMemo(() => {
     const ordenPreferido = [
@@ -1088,11 +1090,11 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
               <div className="flex justify-between text-[11px] text-neutral-700 border-b border-dashed border-neutral-300 pb-2">
                 <span>
                   Fecha:{' '}
-                  {new Date(boletaEmitida.pago?.pagadoEn || Date.now()).toLocaleDateString('es-PE')}
+                  {boletaEmitida.pago?.pagadoEn ? new Date(boletaEmitida.pago.pagadoEn).toLocaleDateString('es-PE') : 'No registrada'}
                 </span>
                 <span>
                   Hora:{' '}
-                  {new Date(boletaEmitida.pago?.pagadoEn || Date.now()).toLocaleTimeString('es-PE')}
+                  {boletaEmitida.pago?.pagadoEn ? new Date(boletaEmitida.pago.pagadoEn).toLocaleTimeString('es-PE') : 'No registrada'}
                 </span>
               </div>
 
