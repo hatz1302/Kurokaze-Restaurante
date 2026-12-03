@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { CambiarPasswordView } from './components/CambiarPasswordView';
 import { LoginView } from './components/LoginView';
 import { AdminLayout } from './components/admin/AdminLayout';
@@ -24,6 +24,10 @@ function RutaProtegida({ children, rol }: { children: ReactNode; rol: Rol }) {
   return <>{children}</>;
 }
 
+function CartaProvisional() {
+  const { qrId } = useParams();
+  return <main className="min-h-screen bg-stone-100 text-stone-900 flex items-center justify-center p-6"><section className="max-w-md text-center"><p className="tracking-widest text-amber-800 font-bold">KUROKAZE</p><h1 className="text-3xl font-semibold my-4">Bienvenido</h1><p>La carta digital está en preparación.</p><p className="text-xs mt-4 break-all text-stone-500">Identificador recibido: {qrId}</p></section></main>;
+}
 export default function App() {
   const usuario = obtenerUsuario();
   const inicio = usuario ? rutaPorDefectoRol(usuario.rol) : '/login';
@@ -31,6 +35,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/carta/:qrId" element={<CartaProvisional />} />
         <Route path="/login" element={<LoginView />} />
         <Route path="/cambiar-password" element={<CambiarPasswordView />} />
         <Route
