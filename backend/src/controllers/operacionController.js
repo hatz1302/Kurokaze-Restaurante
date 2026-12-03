@@ -309,7 +309,7 @@ const procesarPago = async (req, res) => {
       mesaActualizada = await Mesa.findOneAndUpdate(
         { codigo: orden.mesaCodigo },
         { estado: 'Libre', ordenActiva: null },
-        { new: true }
+        { returnDocument: 'after' }
       );
     }
 
@@ -342,7 +342,7 @@ const cancelarOrden = async (req, res) => {
     const mesaActualizada = await Mesa.findOneAndUpdate(
       { codigo: orden.mesaCodigo },
       { estado: 'Libre', ordenActiva: null },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     const io = req.app.get('io');
