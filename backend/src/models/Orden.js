@@ -11,6 +11,7 @@ const ordenSchema = new mongoose.Schema({
   codigo: { type: String, required: true, unique: true },
   mesaCodigo: { type: String, required: true },
   mozoId: { type: mongoose.Schema.Types.ObjectId, ref: 'Usuario' },
+  comensales: { type: Number, default: null, min: 1, max: 30, validate: v => v == null || Number.isInteger(v) },
   items: [itemSchema],
   estado: {
     type: String,
