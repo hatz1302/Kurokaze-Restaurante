@@ -20,8 +20,8 @@ import type { ItemOrden, Mesa, MetodoPago, Orden, Producto } from '../types/kuro
 import { LEYENDA_MESAS, obtenerEstiloMesa } from '../utils/mesaColores';
 import { limpiarSesion, obtenerToken, obtenerUsuario } from '../utils/sesion';
 
-const API_URL = 'http://localhost:4000/api';
-const SOCKET_URL = 'http://localhost:4000';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:4000';
 const METODOS_PAGO: MetodoPago[] = ['Efectivo', 'Tarjeta', 'Yape', 'Plin'];
 
 const money = (v: number) =>
