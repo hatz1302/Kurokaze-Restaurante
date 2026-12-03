@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { io, type Socket } from 'socket.io-client';
 import {
@@ -100,6 +100,11 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
   const [seccionCarta, setSeccionCarta] = useState<string>('TODOS');
   const [seccionDisponibilidad, setSeccionDisponibilidad] = useState<string>('TODOS');
   const [mesaSeleccionadaCodigo, setMesaSeleccionadaCodigo] = useState<string | null>(null);
+  const [mesaPendiente, setMesaPendiente] = useState<Mesa | null>(null);
+  const [comensales, setComensales] = useState(1);
+  const [abriendo, setAbriendo] = useState(false);
+  const [errorApertura, setErrorApertura] = useState('');
+  const dialogComensales = useRef<HTMLDialogElement>(null);
   const [ordenCajaId, setOrdenCajaId] = useState<string | null>(null);
   const [metodoPago, setMetodoPago] = useState<MetodoPago>(METODOS_PAGO[0]);
   const [montoRecibido, setMontoRecibido] = useState<string>('');
@@ -108,6 +113,12 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
   const [nombreCliente, setNombreCliente] = useState<string>('');
   const [boletaEmitida, setBoletaEmitida] = useState<Orden | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+
+  useEffect(() => {
+    const dialog = dialogComensales.current;
+    if (mesaPendiente && dialog && !dialog.open) dialog.showModal();
+    return () => dialog?.close();
+  }, [mesaPendiente]);
 
   const mostrarAviso = useCallback((msg: string) => {
     setAviso(msg);
@@ -262,24 +273,35 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
 
   const ordenesCocina = ordenes.filter((o) => o.estado === 'EN_COCINA');
 
-  const abrirMesaYOrden = async (mesaCodigo: string) => {
-    setMesaSeleccionadaCodigo(mesaCodigo);
-    if (!['Mozo', 'Admin'].includes(usuario.rol)) return;
+  const seleccionarMesa = (mesa: Mesa) => {
+    if (!['Mozo', 'Admin'].includes(usuario.rol) || abriendo) return;
+    if (mesa.estado === 'Ocupada' || mesa.ordenActiva) { void abrirMesaYOrden(mesa.codigo); return; }
+    setComensales(1); setErrorApertura(''); setMesaPendiente(mesa);
+  };
+
+  const abrirMesaYOrden = async (mesaCodigo: string, cantidad?: number) => {
+    if (!['Mozo', 'Admin'].includes(usuario.rol) || abriendo) return;
+    setAbriendo(true); setErrorApertura('');
     try {
       const res = await fetch(`${API_URL}/ordenes`, {
         method: 'POST',
         headers: authHeaders,
-        body: JSON.stringify({ mesaCodigo }),
+        body: JSON.stringify({ mesaCodigo, comensales: cantidad }),
       });
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 401) { cerrarSesion(); return; }
+        setErrorApertura(data.message || 'No se pudo abrir la mesa');
         mostrarAviso(data.message || 'No se pudo abrir la mesa');
         return;
       }
+      setMesaSeleccionadaCodigo(mesaCodigo);
+      setMesaPendiente(null);
       await cargarTodo(token);
     } catch {
+      setErrorApertura('Error de conexión al abrir la mesa');
       mostrarAviso('Error de conexión al abrir la mesa');
-    }
+    } finally { setAbriendo(false); }
   };
 
   const modificarCantidad = async (orden: Orden, productoId: string, delta: number) => {
@@ -574,7 +596,8 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                 return (
                   <button
                     key={mesa._id}
-                    onClick={() => abrirMesaYOrden(mesa.codigo)}
+                    disabled={abriendo}
+                    onClick={() => seleccionarMesa(mesa)}
                     className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${estilo.claseTarjeta} ${
                       seleccionada ? 'ring-2 ring-amber-400' : ''
                     }`}
@@ -584,6 +607,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                       <span className={`w-2.5 h-2.5 rounded-full ${estilo.clasePunto}`} />
                     </div>
                     <div className="text-xs opacity-80 mt-1">{estilo.etiqueta}</div>
+                    <div className="text-xs opacity-80 mt-1">{ordenDeMesa ? (ordenDeMesa.comensales == null ? "Comensales sin registrar" : ordenDeMesa.comensales + " / " + mesa.capacidad + " personas") : "Capacidad: " + mesa.capacidad + " personas"}</div>
                     {ordenDeMesa && ordenDeMesa.total > 0 && (
                       <div className="text-xs font-semibold mt-1.5">{money(ordenDeMesa.total)}</div>
                     )}
@@ -600,6 +624,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                       Mesa {mesaSeleccionada.codigo} · {ordenActivaMesa.codigo}
                     </h3>
                     <span className="text-xs text-amber-300">Estado: {ordenActivaMesa.estado}</span>
+                    <p className="text-xs text-neutral-300">Comensales: {ordenActivaMesa.comensales ?? "Sin registrar"}</p>
                   </div>
                   <span className="font-bold text-base text-amber-400">
                     {money(ordenActivaMesa.total)}
@@ -1185,6 +1210,13 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
           )}
         </section>
       </main>
+      {mesaPendiente && <dialog ref={dialogComensales} aria-labelledby="titulo-comensales" onCancel={e=>{e.preventDefault();if(!abriendo)setMesaPendiente(null);}} className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-amber-400/30 bg-neutral-900 p-6 text-neutral-100 backdrop:bg-black/70">
+        <h2 id="titulo-comensales" className="text-xl font-semibold text-amber-200">Abrir mesa {mesaPendiente.codigo}</h2>
+        <p className="text-sm text-neutral-400 mt-2">¿Cuántas personas serán atendidas? Capacidad máxima: {mesaPendiente.capacidad}.</p>
+        <div className="flex items-center justify-between gap-4 my-6"><button type="button" aria-label="Restar comensal" disabled={comensales<=1||abriendo} onClick={()=>setComensales(v=>v-1)} className="border border-white/20 rounded-xl p-3 disabled:opacity-30"><Minus/></button><div className="text-center"><p className="text-4xl font-semibold text-amber-300">{comensales}</p><p className="text-xs text-neutral-400">Comensales</p></div><button type="button" aria-label="Agregar comensal" disabled={comensales>=mesaPendiente.capacidad||abriendo} onClick={()=>setComensales(v=>v+1)} className="border border-white/20 rounded-xl p-3 disabled:opacity-30"><Plus/></button></div>
+        {errorApertura&&<p role="alert" className="text-sm text-rose-300 mb-3">{errorApertura}</p>}
+        <div className="flex gap-3"><button type="button" disabled={abriendo} onClick={()=>setMesaPendiente(null)} className="flex-1 border border-white/20 rounded-lg p-3">Cancelar</button><button type="button" disabled={abriendo} onClick={()=>void abrirMesaYOrden(mesaPendiente.codigo,comensales)} className="flex-1 bg-amber-400 text-neutral-950 font-semibold rounded-lg p-3 disabled:opacity-50">{abriendo?'Abriendo...':'Abrir mesa'}</button></div>
+      </dialog>}
     </div>
   );
 }
