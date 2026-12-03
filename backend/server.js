@@ -6,6 +6,8 @@ const express = require('express');
 const http = require('http');
 const cors = require('cors');
 const mongoose = require('mongoose');
+const jwt = require('jsonwebtoken');
+const Usuario = require('./src/models/Usuario');
 const { Server } = require('socket.io');
 
 const authRoutes = require('./src/routes/authRoutes');
@@ -40,7 +42,27 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, proyecto: 'Kurokaze Restaurante-Bar' });
 });
 
+io.use(async (socket, next) => {
+  try {
+    const token = socket.handshake.auth?.token;
+    if (typeof token !== 'string' || !token) return next(new Error('Token requerido'));
+    const claims = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    const usuario = await Usuario.findById(claims.id).select('nombre rol').lean();
+    if (!usuario || !['Mozo', 'Cocinero', 'Cajero', 'Admin'].includes(usuario.rol)) {
+      return next(new Error('Acceso denegado'));
+    }
+    socket.data.usuario = { id: String(usuario._id), rol: usuario.rol };
+    socket.data.exp = claims.exp;
+    next();
+  } catch {
+    next(new Error('Token inválido o expirado'));
+  }
+});
+
 io.on('connection', (socket) => {
+  const expiration = setTimeout(() => socket.disconnect(true),
+    Math.max(0, socket.data.exp * 1000 - Date.now()));
+  socket.once('disconnect', () => clearTimeout(expiration));
   console.log('Cliente conectado a Socket.IO:', socket.id);
 
   socket.on('disconnect', () => {
