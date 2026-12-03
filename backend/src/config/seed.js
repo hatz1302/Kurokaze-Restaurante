@@ -166,25 +166,21 @@ const seedDatabase = async () => {
       console.log('Seed: 20 mesas creadas (P1, P2 y BAR)');
     }
 
-    // Carta Kurokaze 
-    for (const item of CARTA_KUROKAZE) {
-      await Producto.findOneAndUpdate(
-        { nombre: item.nombre },
-        {
-          $setOnInsert: {
-            nombre: item.nombre,
-            precio: item.precio,
-            activo: true,
-            disponible: true,
-          },
-          $set: { categoria: item.categoria },
-        },
-        { upsert: true, returnDocument: 'after' }
-      );
+    // Cargar la carta inicial solo cuando no existen productos.
+    // No restaurar nombres, categorías ni disponibilidad al reiniciar.
+    if (await Producto.countDocuments() === 0) {
+      await Producto.insertMany(CARTA_KUROKAZE.map(item => ({
+        ...item,
+        activo: true,
+        disponible: true,
+      })));
+      console.log(`Seed: Carta inicial creada (${CARTA_KUROKAZE.length} ítems)`);
+    } else {
+      console.log('Seed: Carta existente conservada');
     }
-    console.log(`Seed: Carta Kurokaze sincronizada (${CARTA_KUROKAZE.length} ítems)`);
   } catch (error) {
     console.error('Error ejecutando seed:', error.message);
+    throw error;
   }
 };
 
