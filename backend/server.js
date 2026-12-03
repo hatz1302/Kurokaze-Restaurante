@@ -1,4 +1,7 @@
 require('dotenv').config();
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  throw new Error('Configura JWT_SECRET con al menos 32 caracteres en backend/.env');
+}
 const express = require('express');
 const http = require('http');
 const cors = require('cors');
@@ -9,15 +12,16 @@ const authRoutes = require('./src/routes/authRoutes');
 const seedDatabase = require('./src/config/seed');
 const operacionRoutes = require('./src/routes/operacionRoutes');
 
+const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map(s => s.trim());
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: '*' }
+  cors: { origin: origins }
 });
 
 app.set('io', io);
 
-app.use(cors());
+app.use(cors({ origin: origins }));
 app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api', operacionRoutes);
@@ -28,8 +32,9 @@ mongoose.connect(MONGO_URI)
   .then(async () => {
     console.log('MongoDB conectado — Kurokaze');
     await seedDatabase();
+    server.listen(PORT, () => console.log(`Servidor Kurokaze corriendo en http://localhost:${PORT}`));
   })
-  .catch((err) => console.error('Error conectando a MongoDB:', err.message));
+  .catch((err) => { console.error('Error iniciando Kurokaze:', err.message); process.exit(1); });
 
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, proyecto: 'Kurokaze Restaurante-Bar' });
@@ -44,6 +49,3 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 4000;
-server.listen(PORT, () => {
-  console.log(`Servidor Kurokaze corriendo en http://localhost:${PORT}`);
-});
