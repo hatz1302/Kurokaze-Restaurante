@@ -19,7 +19,7 @@ const generarComprobante = (metodo) => {
 // --- MESAS ---
 const listarMesas = async (req, res) => {
   try {
-    const filtro = {};
+    const filtro = { activo: { $ne: false } };
     if (req.query.piso) {
       filtro.piso = Number(req.query.piso);
     }
@@ -99,6 +99,8 @@ const abrirOrden = async (req, res) => {
       return res.status(404).json({ message: 'Mesa no encontrada' });
     }
 
+    if (mesa.activo === false) return res.status(409).json({ message: 'Mesa inactiva' });
+
     if (mesa.ordenActiva) {
       const ordenExistente = await Orden.findById(mesa.ordenActiva);
       if (ordenExistente && !['PAGADO', 'CANCELADO'].includes(ordenExistente.estado)) {
@@ -115,14 +117,16 @@ const abrirOrden = async (req, res) => {
       total: 0
     });
 
-    mesa.estado = 'Ocupada';
-    mesa.ordenActiva = nuevaOrden._id;
-    await mesa.save();
+    const reservada = await Mesa.findOneAndUpdate({ _id: mesa._id, activo: { $ne: false }, estado: mesa.estado, ordenActiva: mesa.ordenActiva, capacidad: mesa.capacidad, piso: mesa.piso }, { estado: 'Ocupada', ordenActiva: nuevaOrden._id }, { returnDocument: 'after' });
+    if (!reservada) {
+      await Orden.deleteOne({ _id: nuevaOrden._id });
+      return res.status(409).json({ message: 'La mesa cambió de estado. Actualiza e intenta nuevamente.' });
+    }
 
     const io = req.app.get('io');
-    if (io) io.emit('mesa:actualizada', mesa);
+    if (io) io.emit('mesa:actualizada', reservada);
 
-    res.status(201).json({ orden: nuevaOrden, mesa });
+    res.status(201).json({ orden: nuevaOrden, mesa: reservada });
   } catch (error) {
     res.status(500).json({ message: 'Error al abrir orden', error: error.message });
   }
