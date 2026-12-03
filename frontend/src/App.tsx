@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { CambiarPasswordView } from './components/CambiarPasswordView';
 import { LoginView } from './components/LoginView';
 import { PanelOperativo } from './components/PanelOperativo';
 import type { Rol } from './types/kurokaze';
@@ -12,6 +13,8 @@ function RutaProtegida({ children, rol }: { children: ReactNode; rol: Rol }) {
   if (!token || !usuario) {
     return <Navigate to="/login" replace />;
   }
+
+  if (usuario.debeCambiarPassword) return <Navigate to="/cambiar-password" replace />;
 
   if (usuario.rol !== rol && usuario.rol !== 'Admin') {
     return <Navigate to={rutaPorDefectoRol(usuario.rol)} replace />;
@@ -28,6 +31,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginView />} />
+        <Route path="/cambiar-password" element={<CambiarPasswordView />} />
         <Route
           path="/mesas"
           element={
