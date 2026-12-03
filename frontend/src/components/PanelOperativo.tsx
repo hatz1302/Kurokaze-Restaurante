@@ -157,7 +157,9 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
     if (!token || !rol) return;
     const cargaInicial = setTimeout(() => { void cargarTodo(token); }, 0);
 
-    const socket: Socket = io(SOCKET_URL);
+    const socket: Socket = io(SOCKET_URL, { auth: { token } });
+
+    socket.on('connect_error', () => mostrarAviso('No se pudo conectar al servicio en tiempo real'));
 
     socket.on('orden:cocina', (orden: Orden) => {
       cargarTodo(token);
