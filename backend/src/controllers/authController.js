@@ -48,8 +48,8 @@ const login = async (req, res) => {
 const cambiarPassword = async (req, res) => {
   const { passwordActual, passwordNueva } = req.body || {};
   if (typeof passwordActual !== 'string' || typeof passwordNueva !== 'string' ||
-      passwordNueva.length < 12 || Buffer.byteLength(passwordNueva) > 72 || passwordActual === passwordNueva) {
-    return res.status(400).json({ message: 'Usa una contraseña nueva de al menos 12 caracteres y máximo 72 bytes' });
+      passwordNueva.length < 8 || Buffer.byteLength(passwordNueva) > 72 || passwordActual === passwordNueva) {
+    return res.status(400).json({ message: 'Usa una contraseña nueva de al menos 8 caracteres y máximo 72 bytes' });
   }
   const u = await Usuario.findById(req.usuario.id);
   if (!u || u.activo === false || !(await bcrypt.compare(passwordActual, u.password))) {
