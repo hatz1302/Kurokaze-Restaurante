@@ -19,7 +19,7 @@ function stop(code = 0) {
 }
 
 for (const folder of ['backend', 'frontend']) {
-  const child = spawn('npm', ['run', 'dev'], {
+  const child = spawn(process.platform === 'win32' ? 'npm run dev' : 'npm', process.platform === 'win32' ? [] : ['run', 'dev'], {
     cwd: path.join(root, folder),
     stdio: 'inherit',
     shell: process.platform === 'win32',
