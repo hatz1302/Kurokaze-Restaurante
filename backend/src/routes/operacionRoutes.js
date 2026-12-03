@@ -15,12 +15,17 @@ const {
   
 } = require('../controllers/operacionController');
 
+const { listarAdministracion, crearMesa, editarMesa, estadoMesa } = require('../controllers/mesaController');
 const router = Router();
 
 router.use(verificarToken);
 
 // Consulta general para personal autenticado
 router.get('/mesas', listarMesas);
+router.get('/mesas/admin', permitirRol('Admin'), listarAdministracion);
+router.post('/mesas', permitirRol('Admin'), crearMesa);
+router.patch('/mesas/:id', permitirRol('Admin'), editarMesa);
+router.patch('/mesas/:id/estado', permitirRol('Admin'), estadoMesa);
 router.get('/productos', listarProductos);
 router.get('/ordenes', listarOrdenes);
 
