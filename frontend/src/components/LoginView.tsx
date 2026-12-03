@@ -8,8 +8,8 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
 export function LoginView() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('mozo@kurokaze.pe');
-  const [password, setPassword] = useState('123456');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
@@ -33,7 +33,7 @@ export function LoginView() {
 
       const usuario: Usuario = data.usuario;
       guardarSesion(data.token, usuario);
-      navigate(rutaPorDefectoRol(usuario.rol), { replace: true });
+      navigate(usuario.debeCambiarPassword ? '/cambiar-password' : rutaPorDefectoRol(usuario.rol), { replace: true });
     } catch {
       setError('No se pudo conectar con el servidor de Kurokaze');
     } finally {
@@ -45,21 +45,21 @@ export function LoginView() {
     <div className="min-h-screen bg-neutral-950 text-neutral-100 flex items-center justify-center p-4">
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.04] p-7 shadow-xl">
         <div className="flex flex-col items-center text-center mb-5">
-          <div className="flex items-center justify-center gap-3.5">
+          <div className="flex flex-col items-center justify-center gap-3 w-full">
             <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.2)]">
               <Flame className="w-6 h-6" />
             </div>
-            <div className="text-left">
+            <div className="text-center w-full">
               <span className="font-jp-sub block text-[11px] tracking-[0.35em] text-amber-400 font-semibold">
                 黒風 · クロカゼ
               </span>
-              <span className="font-japonesa block text-3xl font-extrabold tracking-[0.2em] bg-gradient-to-r from-amber-100 via-amber-300 to-orange-400 bg-clip-text text-transparent leading-tight">
+              <span className="font-japonesa block text-2xl sm:text-3xl font-extrabold tracking-[0.16em] bg-gradient-to-r from-amber-100 via-amber-300 to-orange-400 bg-clip-text text-transparent leading-tight">
                 KUROKAZE
               </span>
             </div>
           </div>
 
-          <p className="mt-2.5 text-xs tracking-[0.18em] uppercase text-neutral-400">
+          <p className="mt-3 text-[10px] sm:text-xs tracking-[0.14em] uppercase text-neutral-400">
             Restaurante · Bar Japonés
           </p>
         </div>
