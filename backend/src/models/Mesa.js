@@ -6,6 +6,7 @@ const mesaSchema = new mongoose.Schema({
   piso: { type: Number, required: true, min: 1, max: 3 },
   capacidad: { type: Number, default: 4, min: 1, max: 30, validate: Number.isInteger },
   qrId: { type: String, default: randomUUID, unique: true, sparse: true, immutable: true },
+  activo: { type: Boolean, default: true },
   estado: {
     type: String,
     enum: ['Libre', 'Ocupada'],
