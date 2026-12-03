@@ -2,15 +2,19 @@ import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { LoginView } from './components/LoginView';
 import { PanelOperativo } from './components/PanelOperativo';
-import { ChatBotWidget } from './components/ChatBotWidget';
+import type { Rol } from './types/kurokaze';
 import { obtenerToken, obtenerUsuario, rutaPorDefectoRol } from './utils/sesion';
 
-function RutaProtegida({ children }: { children: ReactNode }) {
+function RutaProtegida({ children, rol }: { children: ReactNode; rol: Rol }) {
   const token = obtenerToken();
   const usuario = obtenerUsuario();
 
   if (!token || !usuario) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (usuario.rol !== rol && usuario.rol !== 'Admin') {
+    return <Navigate to={rutaPorDefectoRol(usuario.rol)} replace />;
   }
 
   return <>{children}</>;
@@ -27,7 +31,7 @@ export default function App() {
         <Route
           path="/mesas"
           element={
-            <RutaProtegida>
+            <RutaProtegida rol="Mozo">
               <PanelOperativo vista="mesas" />
             </RutaProtegida>
           }
@@ -35,7 +39,7 @@ export default function App() {
         <Route
           path="/cocina"
           element={
-            <RutaProtegida>
+            <RutaProtegida rol="Cocinero">
               <PanelOperativo vista="cocina" />
             </RutaProtegida>
           }
@@ -43,7 +47,7 @@ export default function App() {
         <Route
           path="/caja"
           element={
-            <RutaProtegida>
+            <RutaProtegida rol="Cajero">
               <PanelOperativo vista="caja" />
             </RutaProtegida>
           }
@@ -51,14 +55,13 @@ export default function App() {
         <Route
           path="/admin"
           element={
-            <RutaProtegida>
+            <RutaProtegida rol="Admin">
               <PanelOperativo vista="admin" />
             </RutaProtegida>
           }
         />
         <Route path="*" element={<Navigate to={inicio} replace />} />
       </Routes>
-      <ChatBotWidget />
     </BrowserRouter>
   );
 }
