@@ -12,6 +12,7 @@ export type EstadoOrden =
 export type MetodoPago = 'Efectivo' | 'Tarjeta' | 'Yape' | 'Plin';
 
 export interface Usuario {
+  debeCambiarPassword?: boolean;
   id: string;
   nombre: string;
   email: string;
