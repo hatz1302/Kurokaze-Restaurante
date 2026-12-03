@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const { randomUUID } = require('node:crypto');
 const Usuario = require('../models/Usuario');
 const Mesa = require('../models/Mesa');
 const Producto = require('../models/Producto');
@@ -164,6 +165,12 @@ const seedDatabase = async () => {
       }
       await Mesa.insertMany(mesas);
       console.log('Seed: 20 mesas creadas (P1, P2 y BAR)');
+    }
+
+    // Asignar identificadores permanentes a mesas anteriores a la fase QR.
+    const pendientesQR = await Mesa.collection.find({ qrId: { $exists: false } }, { projection: { _id: 1 } }).toArray();
+    for (const mesa of pendientesQR) {
+      await Mesa.collection.updateOne({ _id: mesa._id, qrId: { $exists: false } }, { $set: { qrId: randomUUID() } });
     }
 
     // Cargar la carta inicial solo cuando no existen productos.
