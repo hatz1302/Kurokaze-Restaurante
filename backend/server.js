@@ -12,6 +12,7 @@ const { Server } = require('socket.io');
 
 const authRoutes = require('./src/routes/authRoutes');
 const seedDatabase = require('./src/config/seed');
+const usuarioRoutes = require('./src/routes/usuarioRoutes');
 const operacionRoutes = require('./src/routes/operacionRoutes');
 
 const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map(s => s.trim());
@@ -26,6 +27,7 @@ app.set('io', io);
 app.use(cors({ origin: origins }));
 app.use(express.json());
 app.use('/api/auth', authRoutes);
+app.use('/api/usuarios', usuarioRoutes);
 app.use('/api', operacionRoutes);
 
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/kurokaze_restaurante';
@@ -47,8 +49,8 @@ io.use(async (socket, next) => {
     const token = socket.handshake.auth?.token;
     if (typeof token !== 'string' || !token) return next(new Error('Token requerido'));
     const claims = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
-    const usuario = await Usuario.findById(claims.id).select('nombre rol').lean();
-    if (!usuario || !['Mozo', 'Cocinero', 'Cajero', 'Admin'].includes(usuario.rol)) {
+    const usuario = await Usuario.findById(claims.id).select('nombre rol activo versionToken debeCambiarPassword').lean();
+    if (!usuario || usuario.activo === false || usuario.debeCambiarPassword || (usuario.versionToken ?? 0) !== (claims.versionToken ?? 0) || !['Mozo', 'Cocinero', 'Cajero', 'Admin'].includes(usuario.rol)) {
       return next(new Error('Acceso denegado'));
     }
     socket.data.usuario = { id: String(usuario._id), rol: usuario.rol };
@@ -60,6 +62,7 @@ io.use(async (socket, next) => {
 });
 
 io.on('connection', (socket) => {
+  socket.join('usuario:' + socket.data.usuario.id);
   const expiration = setTimeout(() => socket.disconnect(true),
     Math.max(0, socket.data.exp * 1000 - Date.now()));
   socket.once('disconnect', () => clearTimeout(expiration));
