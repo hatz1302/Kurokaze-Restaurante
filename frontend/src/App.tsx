@@ -65,6 +65,7 @@ export default function App() {
             </RutaProtegida>
           }
         />
+        <Route path="/admin/mesas" element={<RutaProtegida rol="Admin"><AdminLayout /></RutaProtegida>} />
         <Route path="/admin/operativo" element={<RutaProtegida rol="Admin"><PanelOperativo vista="admin" /></RutaProtegida>} />
         <Route path="*" element={<Navigate to={inicio} replace />} />
       </Routes>
