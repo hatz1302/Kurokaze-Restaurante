@@ -1,11 +1,7 @@
 const { Router } = require('express');
-const { register, login } = require('../controllers/authController');
-
-const { verificarToken, permitirRol } = require('../middlewares/authMiddleware');
-
+const { login, cambiarPassword } = require('../controllers/authController');
+const { verificarToken } = require('../middlewares/authMiddleware');
 const router = Router();
-
-router.post('/register', verificarToken, permitirRol('Admin'), register);
 router.post('/login', login);
-
+router.patch('/password', verificarToken, cambiarPassword);
 module.exports = router;
