@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-
 import { CambiarPasswordView } from './components/CambiarPasswordView';
 import { LoginView } from './components/LoginView';
 import { AdminLayout } from './components/admin/AdminLayout';
+import { StockPlatosView } from './components/StockPlatosView';
 import { PanelOperativo } from './components/PanelOperativo';
 import type { Rol } from './types/kurokaze';
 import { obtenerToken, obtenerUsuario, rutaPorDefectoRol } from './utils/sesion';
@@ -70,6 +71,7 @@ export default function App() {
             </RutaProtegida>
           }
         />
+        <Route path="/cocina/stock" element={<RutaProtegida rol="Cocinero"><StockPlatosView /></RutaProtegida>} />
         <Route path="/admin/mesas" element={<RutaProtegida rol="Admin"><AdminLayout /></RutaProtegida>} />
         <Route path="/admin/productos" element={<RutaProtegida rol="Admin"><AdminLayout /></RutaProtegida>} />
         <Route path="/admin/inventario" element={<RutaProtegida rol="Admin"><AdminLayout /></RutaProtegida>} />
