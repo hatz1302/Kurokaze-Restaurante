@@ -4,6 +4,7 @@ import { Flame, Users, LayoutDashboard, Utensils, ChefHat, Wallet, ShieldCheck, 
 import { obtenerToken, obtenerUsuario, limpiarSesion } from '../../utils/sesion';
 import { TrabajadorModal, type Trabajador, type Accion } from './TrabajadorModal';
 import { MesasView } from './MesasView';
+import { ProductosView } from './ProductosView';
 import type { Rol } from '../../types/kurokaze';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
@@ -12,7 +13,9 @@ const tarjetas = [{ rol: 'Mozo', titulo: 'Mozos', Icon: Utensils }, { rol: 'Coci
 
 export function AdminLayout() {
   const navigate = useNavigate();
-  const vistaMesas = useLocation().pathname === '/admin/mesas';
+  const ruta = useLocation().pathname;
+  const vistaMesas = ruta === '/admin/mesas';
+  const vistaProductos = ruta === '/admin/productos';
   const token = obtenerToken();
   const usuario = obtenerUsuario();
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
@@ -52,8 +55,9 @@ export function AdminLayout() {
       </div>
       <nav className={(menu ? 'block' : 'hidden') + ' lg:block mt-8 space-y-2'}>
         <p className="text-xs text-neutral-500 uppercase tracking-widest px-3 mb-3">Administración</p>
-        <Link to="/admin" className={enlace+(!vistaMesas?' bg-amber-400/10 text-amber-300':'')}><Users size={18}/> Trabajadores</Link>
+        <Link to="/admin" className={enlace+(!vistaMesas&&!vistaProductos?' bg-amber-400/10 text-amber-300':'')}><Users size={18}/> Trabajadores</Link>
         <Link to="/admin/mesas" className={enlace+(vistaMesas?' bg-amber-400/10 text-amber-300':'')}><Utensils size={18}/> Mesas y QR</Link>
+        <Link to="/admin/productos" className={enlace+(vistaProductos?' bg-amber-400/10 text-amber-300':'')}><Utensils size={18}/> Productos</Link>
         <Link to="/admin/operativo" className={enlace}><LayoutDashboard size={18}/> Panel operativo</Link>
         <Link to="/mesas" className={enlace}><Utensils size={18}/> Atención de mesas</Link>
         <Link to="/cocina" className={enlace}><ChefHat size={18}/> Cocina</Link>
@@ -62,7 +66,7 @@ export function AdminLayout() {
       </nav>
     </aside>
     <main className="flex-1 min-w-0 p-4 sm:p-8">
-      {vistaMesas ? <MesasView /> : <>
+      {vistaMesas ? <MesasView /> : vistaProductos ? <ProductosView /> : <>
       <header className="flex flex-wrap items-center justify-between gap-4 mb-7"><div><p className="text-xs uppercase tracking-widest text-amber-400">Equipo del restaurante</p><h1 className="text-3xl font-semibold mt-2">Trabajadores</h1><p className="text-sm text-neutral-400 mt-2">Gestiona las cuentas y el estado de tu equipo.</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={()=>{setAviso('');setAccion({tipo:'crear'});}} className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-neutral-950">+ Nuevo trabajador</button><button type="button" className={campo + ' flex items-center gap-2'} onClick={()=>{setCargando(true);setRevision(v=>v+1);}} disabled={cargando}><RefreshCw size={16}/> Actualizar</button></div></header>
       {aviso&&<p role="status" className="mb-4 text-sm text-emerald-300">{aviso}</p>}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-7">{tarjetas.map(({rol:r,titulo,Icon})=><div key={r} className="rounded-xl border border-white/10 bg-neutral-900 p-4"><Icon size={20} className="text-amber-400 mb-3"/><p className="text-2xl font-semibold">{cargando || error ? '—' : trabajadores.filter(u=>u.rol===r).length}</p><p className="text-sm text-neutral-400">{titulo}</p></div>)}</div>
