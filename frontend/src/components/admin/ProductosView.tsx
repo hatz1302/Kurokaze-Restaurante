@@ -4,6 +4,8 @@ import { io } from 'socket.io-client';
 import { ImageOff, Plus, RefreshCw, Pencil } from 'lucide-react';
 import { obtenerToken, limpiarSesion } from '../../utils/sesion';
 
+import { RecetaModal } from './RecetaModal';
+
 type Producto = { _id: string; nombre: string; precio: number; categoria: string; descripcion: string; imagenUrl: string; modoStock: string; stockPorciones: number; stockMinimo: number; activo: boolean; disponible: boolean };
 type Opciones = { categorias: string[]; modosStock: string[] };
 type Accion = { tipo: 'crear' } | { tipo: 'editar' | 'estado'; producto: Producto };
@@ -81,6 +83,7 @@ export function ProductosView() {
   const [aviso,setAviso]=useState('');
   const [accion,setAccion]=useState<Accion|null>(null);
   const [pagina,setPagina]=useState(1);
+  const [receta,setReceta]=useState<Producto|null>(null);
   useEffect(()=>{
     const controller=new AbortController();
     async function cargar(){
@@ -123,10 +126,11 @@ export function ProductosView() {
       <select aria-label="Estado" className={campo} value={estado} onChange={e=>{setEstado(e.target.value);setPagina(1);}}><option value="">Todos los estados</option><option value="disponible">Habilitados manualmente</option><option value="noDisponible">No disponibles manualmente</option><option value="inactivo">Inactivos</option></select>
     </div>
     {error?<p role="alert" className="text-rose-300">{error}</p>:cargando?<p>Cargando productos...</p>:<>
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">{visibles.slice((actual-1)*12,actual*12).map(p=><article key={p._id} className="flex flex-col overflow-hidden rounded-xl border border-white/10 bg-neutral-900"><Foto key={p.imagenUrl} url={p.imagenUrl}/><div className="flex flex-col flex-1 p-4 gap-2"><h2 className="font-semibold text-amber-200 break-words">{p.nombre}</h2><p className="text-xs text-neutral-400">{p.categoria} · {modos[p.modoStock]||'Sin control'}</p><p className="text-xl font-semibold">{moneda(p.precio)}</p><p className={'text-xs '+(!p.activo||!p.disponible?'text-rose-300':'text-emerald-300')}>{!p.activo?'Inactivo':p.disponible?'Habilitado manualmente':'No disponible manualmente'}</p><p className="text-xs text-neutral-400">{['Unidades','Mixto'].includes(p.modoStock)?'Porciones registradas: '+p.stockPorciones:'Stock: '+(p.modoStock==='Receta'?'pendiente de receta':'sin control')}</p><div className="grid gap-2 mt-auto pt-3"><button type="button" className={boton+' w-full'} onClick={()=>{setAviso('');setAccion({tipo:'editar',producto:p});}}><Pencil size={15}/> Editar</button><button type="button" className={boton+' w-full '+(p.activo?'text-rose-300':'text-emerald-300')} onClick={()=>{setAviso('');setAccion({tipo:'estado',producto:p});}}>{p.activo?'Desactivar':'Reactivar'}</button></div></div></article>)}</div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">{visibles.slice((actual-1)*12,actual*12).map(p=><article key={p._id} className="flex flex-col overflow-hidden rounded-xl border border-white/10 bg-neutral-900"><Foto key={p.imagenUrl} url={p.imagenUrl}/><div className="flex flex-col flex-1 p-4 gap-2"><h2 className="font-semibold text-amber-200 break-words">{p.nombre}</h2><p className="text-xs text-neutral-400">{p.categoria} · {modos[p.modoStock]||'Sin control'}</p><p className="text-xl font-semibold">{moneda(p.precio)}</p><p className={'text-xs '+(!p.activo||!p.disponible?'text-rose-300':'text-emerald-300')}>{!p.activo?'Inactivo':p.disponible?'Habilitado manualmente':'No disponible manualmente'}</p><p className="text-xs text-neutral-400">{['Unidades','Mixto'].includes(p.modoStock)?'Porciones registradas: '+p.stockPorciones:'Stock: '+(p.modoStock==='Receta'?'consultar receta':'sin control')}</p><div className="grid gap-2 mt-auto pt-3"><button type="button" className={boton+' w-full'} onClick={()=>{setAviso('');setAccion({tipo:'editar',producto:p});}}><Pencil size={15}/> Editar</button><button type="button" className={boton+' w-full text-amber-300'} onClick={()=>setReceta(p)}>Ver receta</button><button type="button" className={boton+' w-full '+(p.activo?'text-rose-300':'text-emerald-300')} onClick={()=>{setAviso('');setAccion({tipo:'estado',producto:p});}}>{p.activo?'Desactivar':'Reactivar'}</button></div></div></article>)}</div>
       {!visibles.length&&<p className="text-neutral-400">No se encontraron productos.</p>}
       <div className="flex flex-wrap items-center justify-between gap-3 mt-5"><p className="text-sm text-neutral-400">{visibles.length} de {productos.length} productos · Página {actual} de {totalPaginas}</p><div className="flex gap-2"><button type="button" className={boton} disabled={actual===1} onClick={()=>setPagina(actual-1)}>Anterior</button><button type="button" className={boton} disabled={actual===totalPaginas} onClick={()=>setPagina(actual+1)}>Siguiente</button></div></div>
     </>}
+    {receta&&<RecetaModal producto={receta} cerrar={()=>setReceta(null)} actualizar={()=>{setAviso('Receta guardada correctamente.');setRevision(v=>v+1);}}/>}
     {accion&&<ProductoModal accion={accion} opciones={opciones} cerrar={()=>setAccion(null)} guardar={guardar}/>}
   </>;
 }
