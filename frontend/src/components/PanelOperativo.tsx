@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { io, type Socket } from 'socket.io-client';
 import {
   Bell,
@@ -522,7 +522,8 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 text-sm">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            {(vista === 'cocina' || vista === 'admin') && <Link to="/cocina/stock" className="px-3 py-2 rounded-lg border border-amber-400/40 text-amber-300">Disponibilidad de platos</Link>}
             {vista === 'admin' && (
               <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold">
                 Ventas hoy: {money(totalVendidoHoy)}
