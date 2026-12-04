@@ -16,6 +16,7 @@ const {
 } = require('../controllers/operacionController');
 
 const { listarAdministracion, crearMesa, editarMesa, estadoMesa } = require('../controllers/mesaController');
+const productosAdmin = require('../controllers/productoController');
 const router = Router();
 
 router.use(verificarToken);
@@ -27,6 +28,11 @@ router.post('/mesas', permitirRol('Admin'), crearMesa);
 router.patch('/mesas/:id', permitirRol('Admin'), editarMesa);
 router.patch('/mesas/:id/estado', permitirRol('Admin'), estadoMesa);
 router.get('/productos', listarProductos);
+router.get('/productos/admin', permitirRol('Admin'), productosAdmin.listarAdministracion);
+router.get('/productos/opciones', permitirRol('Admin'), productosAdmin.listarOpciones);
+router.post('/productos', permitirRol('Admin'), productosAdmin.crearProducto);
+router.patch('/productos/:id', permitirRol('Admin'), productosAdmin.editarProducto);
+router.patch('/productos/:id/estado', permitirRol('Admin'), productosAdmin.estadoProducto);
 router.get('/ordenes', listarOrdenes);
 
 // Mozo / Admin
