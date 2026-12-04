@@ -6,6 +6,7 @@ const ingredienteSchema = new mongoose.Schema({
   stockActual: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },
   stockMinimo: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },
   costoUnitario: { type: Number, default: null, min: 0, validate: v => v == null || Number.isFinite(v) },
+  historial: { type: [mongoose.Schema.Types.Mixed], default: [], select: false },
   activo: { type: Boolean, default: true }
 }, { timestamps: true });
 
