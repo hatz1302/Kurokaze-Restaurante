@@ -17,9 +17,15 @@ const {
 
 const { listarAdministracion, crearMesa, editarMesa, estadoMesa } = require('../controllers/mesaController');
 const productosAdmin = require('../controllers/productoController');
+const inventario = require('../controllers/inventarioController');
 const router = Router();
 
 router.use(verificarToken);
+router.get('/ingredientes', permitirRol('Admin'), inventario.listar);
+router.post('/ingredientes', permitirRol('Admin'), inventario.crear);
+router.patch('/ingredientes/:id', permitirRol('Admin'), inventario.editar);
+router.post('/ingredientes/:id/movimientos', permitirRol('Admin'), inventario.movimiento);
+router.get('/ingredientes/:id/movimientos', permitirRol('Admin'), inventario.historial);
 
 // Consulta general para personal autenticado
 router.get('/mesas', listarMesas);
