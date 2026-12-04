@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { descontarStock } = require('../services/stockService');
+const { descontarStock, liberarStock } = require('../services/stockService');
 const Mesa = require('../models/Mesa');
 const Producto = require('../models/Producto');
 const Orden = require('../models/Orden');
@@ -325,38 +325,33 @@ const procesarPago = async (req, res) => {
   }
 };
 
-const cancelarOrden = async (req, res) => {
-  try {
-    const orden = await Orden.findById(req.params.id);
-    if (!orden) {
-      return res.status(404).json({ message: 'Orden no encontrada' });
-    }
-
-    if (orden.estado === 'PAGADO') {
-      return res.status(400).json({ message: 'No se puede cancelar una orden ya pagada' });
-    }
-
-    if (orden.estado !== 'CREADO') return res.status(409).json({message:'Cancelación de pedidos enviados pendiente de habilitar'});
-    const cambio = await Orden.updateOne({_id:orden._id,estado:'CREADO'},{$set:{estado:'CANCELADO'}});
-    if (!cambio.modifiedCount) return res.status(409).json({message:'La orden cambió de estado'});
-    orden.estado = 'CANCELADO';
-
-    const mesaActualizada = await Mesa.findOneAndUpdate(
-      { codigo: orden.mesaCodigo },
-      { estado: 'Libre', ordenActiva: null },
-      { returnDocument: 'after' }
-    );
-
-    const io = req.app.get('io');
-    if (io) {
-      io.emit('orden:actualizada', orden);
-      if (mesaActualizada) io.emit('mesa:actualizada', mesaActualizada);
-    }
-
-    res.json({ orden, mesa: mesaActualizada });
-  } catch (error) {
-    res.status(500).json({ message: 'Error al cancelar orden', error: error.message });
-  }
+const cancelarOrden = async (req,res) => {
+  if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({message:'ID inválido'});
+  const {motivo,devuelveStock}=req.body||{};
+  const session=await mongoose.startSession();
+  try{
+    const resultado=await session.withTransaction(async()=>{
+      const orden=await Orden.findById(req.params.id).select('+stockConfirmado').session(session);
+      const fallo=(message,status=409)=>Object.assign(Error(message),{status});
+      if(!orden)throw fallo('Orden no encontrada',404);
+      if(orden.estado==='CANCELADO')return {id:orden._id,mesa:null,nueva:false};
+      if(!['CREADO','EN_COCINA','LISTO','POR_COBRAR'].includes(orden.estado))throw fallo('No se puede cancelar esta orden');
+      const enviada=orden.estado!=='CREADO';
+      if(enviada&&req.usuario.rol!=='Admin')throw fallo('Solo administración puede cancelar pedidos enviados',403);
+      if(enviada&&(typeof motivo!=='string'||motivo.trim().length<3||motivo.length>500||typeof devuelveStock!=='boolean'))throw fallo('Indica motivo y decisión de devolución',400);
+      if(devuelveStock===true&&(orden.estado!=='EN_COCINA'||!orden.stockConfirmado))throw fallo('No existe una reserva recuperable en este estado');
+      if(devuelveStock===true)await liberarStock({registro:orden.stockConfirmado,ordenId:orden._id,responsable:req.usuario.id,session});
+      orden.estado='CANCELADO';
+      orden.cancelacion={motivo:enviada?motivo.trim():'Cancelación de borrador',devuelveStock:devuelveStock===true,responsable:req.usuario.id,fecha:new Date()};
+      await orden.save({session});
+      const mesa=await Mesa.findOneAndUpdate({codigo:orden.mesaCodigo,ordenActiva:orden._id},{$set:{estado:'Libre',ordenActiva:null}},{session,returnDocument:'after'});
+      return {id:orden._id,mesa,nueva:true};
+    });
+    const orden=await Orden.findById(resultado.id);
+    if(resultado.nueva){const io=req.app.get('io');io?.emit('orden:actualizada',orden);if(resultado.mesa)io?.emit('mesa:actualizada',resultado.mesa);io?.emit('stock:actualizado');}
+    res.json({orden,mesa:resultado.mesa});
+  }catch(error){res.status(error.status||500).json({message:error.status?error.message:'Error al cancelar; actualiza antes de reintentar'});}
+  finally{await session.endSession();}
 };
 
 module.exports = {
