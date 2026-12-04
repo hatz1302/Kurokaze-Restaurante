@@ -1,3 +1,5 @@
+const mongoose = require('mongoose');
+const { descontarStock } = require('../services/stockService');
 const Mesa = require('../models/Mesa');
 const Producto = require('../models/Producto');
 const Orden = require('../models/Orden');
@@ -137,75 +139,58 @@ const abrirOrden = async (req, res) => {
   }
 };
 
-const actualizarItemsOrden = async (req, res) => {
+const actualizarItemsOrden = async (req,res) => {
   try {
-    const { items } = req.body; // [{ productoId, cantidad }]
-    const orden = await Orden.findById(req.params.id);
-
-    if (!orden) {
-      return res.status(404).json({ message: 'Orden no encontrada' });
+    const {items}=req.body||{};
+    if(!mongoose.isValidObjectId(req.params.id)||!Array.isArray(items)||items.length>200)return res.status(400).json({message:'Pedido inválido'});
+    const orden=await Orden.findById(req.params.id);
+    if(!orden)return res.status(404).json({message:'Orden no encontrada'});
+    if(orden.estado!=='CREADO')return res.status(409).json({message:'La orden ya fue enviada; no se puede editar'});
+    const construidos=[], vistos=new Set();let total=0;
+    for(const item of items){
+      if(!item||!mongoose.isValidObjectId(item.productoId)||!Number.isSafeInteger(item.cantidad)||item.cantidad<1)return res.status(400).json({message:'Producto o cantidad inválidos'});
+      const id=String(item.productoId).toLowerCase();
+      if(vistos.has(id))return res.status(400).json({message:'Producto duplicado'});
+      vistos.add(id);
+      const prod=await Producto.findById(id);
+      if(!prod?.activo||!prod.disponible)return res.status(409).json({message:'Producto no disponible: '+(prod?.nombre||id)});
+      total+=prod.precio*item.cantidad;
+      construidos.push({productoId:prod._id,nombre:prod.nombre,cantidad:item.cantidad,precioUnitario:prod.precio});
     }
-
-    if (['PAGADO', 'CANCELADO'].includes(orden.estado)) {
-      return res.status(400).json({ message: 'No se puede modificar una orden cerrada' });
-    }
-
-    const itemsConstruidos = [];
-    let total = 0;
-
-    for (const item of (items || [])) {
-      if (!item.cantidad || item.cantidad <= 0) continue;
-      const prod = await Producto.findById(item.productoId);
-      if (!prod || !prod.activo) continue;
-
-      const subtotal = prod.precio * item.cantidad;
-      total += subtotal;
-
-      itemsConstruidos.push({
-        productoId: prod._id,
-        nombre: prod.nombre,
-        cantidad: item.cantidad,
-        precioUnitario: prod.precio
-      });
-    }
-
-    orden.items = itemsConstruidos;
-    orden.total = total;
-    await orden.save();
-
-    const io = req.app.get('io');
-    if (io) io.emit('orden:actualizada', orden);
-
-    res.json(orden);
-  } catch (error) {
-    res.status(500).json({ message: 'Error al actualizar ítems', error: error.message });
-  }
+    if(!Number.isFinite(total)||total>Number.MAX_SAFE_INTEGER/100)return res.status(400).json({message:'Total inválido'});
+    const actualizada=await Orden.findOneAndUpdate({_id:orden._id,estado:'CREADO',updatedAt:orden.updatedAt},{$set:{items:construidos,total:Math.round(total*100)/100}},{returnDocument:'after',runValidators:true});
+    if(!actualizada)return res.status(409).json({message:'La orden cambió. Actualiza e intenta nuevamente'});
+    req.app.get('io')?.emit('orden:actualizada',actualizada);
+    res.json(actualizada);
+  }catch(error){res.status(500).json({message:'Error al actualizar ítems'});}
 };
 
-const enviarACocina = async (req, res) => {
-  try {
-    const orden = await Orden.findById(req.params.id);
-    if (!orden) {
-      return res.status(404).json({ message: 'Orden no encontrada' });
+const enviarACocina = async (req,res) => {
+  if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({message:'ID inválido'});
+  const session=await mongoose.startSession();
+  try{
+    const resultado=await session.withTransaction(async()=>{
+      const orden=await Orden.findById(req.params.id).select('+stockConfirmado').session(session);
+      if(!orden)throw Object.assign(Error('Orden no encontrada'),{status:404});
+      if(orden.stockConfirmado && ['EN_COCINA','LISTO','POR_COBRAR','PAGADO'].includes(orden.estado))return {id:orden._id,nueva:false};
+      if(orden.estado!=='CREADO')throw Object.assign(Error('La orden no está pendiente de envío'),{status:409});
+      if(!orden.items.length)throw Object.assign(Error('No puedes enviar una orden vacía'),{status:400});
+      const registro=await descontarStock({items:orden.items,ordenId:orden._id,responsable:req.usuario.id,claveOperacion:String(orden._id),session});
+      orden.stockConfirmado={...registro,confirmadoEn:new Date()};
+      orden.estado='EN_COCINA';
+      await orden.save({session});
+      return {id:orden._id,nueva:true};
+    });
+    const orden=await Orden.findById(resultado.id);
+    if(resultado.nueva){
+      const io=req.app.get('io');
+      io?.emit('orden:cocina',orden);
+      io?.emit('orden:actualizada',orden);
+      io?.emit('stock:actualizado');
     }
-
-    if (!orden.items || orden.items.length === 0) {
-      return res.status(400).json({ message: 'No puedes enviar a cocina una orden vacía' });
-    }
-
-    orden.estado = 'EN_COCINA';
-    await orden.save();
-
-    const io = req.app.get('io');
-    if (io) {
-      io.emit('orden:cocina', orden);
-      io.emit('orden:actualizada', orden);
-    }
-
     res.json(orden);
-  } catch (error) {
-    res.status(500).json({ message: 'Error al enviar a cocina', error: error.message });
-  }
+  }catch(error){res.status(error.status||500).json({message:error.status?error.message:'Error al confirmar pedido; no se pudo verificar la operación. Actualiza antes de reintentar'});}
+  finally{await session.endSession();}
 };
 
 const marcarOrdenLista = async (req, res) => {
@@ -215,9 +200,11 @@ const marcarOrdenLista = async (req, res) => {
       return res.status(404).json({ message: 'Orden no encontrada' });
     }
 
+    if (orden.estado !== 'EN_COCINA') return res.status(409).json({ message: 'La orden no está en cocina' });
+    const cambio = await Orden.updateOne({_id:orden._id,estado:'EN_COCINA'},{$set:{estado:'LISTO',listaEn:new Date()}});
+    if (!cambio.modifiedCount) return res.status(409).json({message:'La orden cambió de estado'});
     orden.estado = 'LISTO';
     orden.listaEn = new Date();
-    await orden.save();
 
     const io = req.app.get('io');
     if (io) {
@@ -248,8 +235,10 @@ const pedirCuentaOrden = async (req, res) => {
       return res.status(400).json({ message: 'No se puede pedir cuenta de una orden vacía' });
     }
 
+    if (!['EN_COCINA','LISTO'].includes(orden.estado)) return res.status(409).json({message:'Primero envía la orden a cocina'});
+    const cambio = await Orden.updateOne({_id:orden._id,estado:orden.estado},{$set:{estado:'POR_COBRAR'}});
+    if (!cambio.modifiedCount) return res.status(409).json({message:'La orden cambió de estado'});
     orden.estado = 'POR_COBRAR';
-    await orden.save();
 
     const io = req.app.get('io');
     if (io) {
@@ -277,6 +266,7 @@ const procesarPago = async (req, res) => {
       return res.status(404).json({ message: 'Orden no encontrada' });
     }
 
+    if (orden.estado !== 'POR_COBRAR') return res.status(409).json({message:'La orden debe estar pendiente de cobro'});
     let recibidoNum = null;
     let vueltoNum = null;
 
@@ -311,12 +301,13 @@ const procesarPago = async (req, res) => {
       clienteNombre: nombreCliente || null,
       pagadoEn: new Date()
     };
-    await orden.save();
+    const cobro = await Orden.updateOne({_id:orden._id,estado:'POR_COBRAR'},{$set:{estado:'PAGADO',pago:orden.pago}});
+    if (!cobro.modifiedCount) return res.status(409).json({message:'La orden ya cambió de estado'});
 
     let mesaActualizada = null;
     if (liberarMesa) {
       mesaActualizada = await Mesa.findOneAndUpdate(
-        { codigo: orden.mesaCodigo },
+        { codigo: orden.mesaCodigo, ordenActiva: orden._id },
         { estado: 'Libre', ordenActiva: null },
         { returnDocument: 'after' }
       );
@@ -345,8 +336,10 @@ const cancelarOrden = async (req, res) => {
       return res.status(400).json({ message: 'No se puede cancelar una orden ya pagada' });
     }
 
+    if (orden.estado !== 'CREADO') return res.status(409).json({message:'Cancelación de pedidos enviados pendiente de habilitar'});
+    const cambio = await Orden.updateOne({_id:orden._id,estado:'CREADO'},{$set:{estado:'CANCELADO'}});
+    if (!cambio.modifiedCount) return res.status(409).json({message:'La orden cambió de estado'});
     orden.estado = 'CANCELADO';
-    await orden.save();
 
     const mesaActualizada = await Mesa.findOneAndUpdate(
       { codigo: orden.mesaCodigo },
