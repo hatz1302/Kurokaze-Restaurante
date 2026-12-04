@@ -30,6 +30,7 @@ const ordenSchema = new mongoose.Schema({
     comprobante: { type: String, default: null },
     pagadoEn: { type: Date, default: null }
   },
+  stockConfirmado: { type: mongoose.Schema.Types.Mixed, default: null, select: false },
   listaEn: { type: Date, default: null }
 }, { timestamps: true });
 
