@@ -19,6 +19,7 @@ const { listarAdministracion, crearMesa, editarMesa, estadoMesa } = require('../
 const productosAdmin = require('../controllers/productoController');
 const inventario = require('../controllers/inventarioController');
 const recetas = require('../controllers/recetaController');
+const stockPlatos = require('../controllers/stockPlatosController');
 const router = Router();
 
 router.use(verificarToken);
@@ -35,6 +36,8 @@ router.post('/mesas', permitirRol('Admin'), crearMesa);
 router.patch('/mesas/:id', permitirRol('Admin'), editarMesa);
 router.patch('/mesas/:id/estado', permitirRol('Admin'), estadoMesa);
 router.get('/productos', listarProductos);
+router.get('/productos/stock', permitirRol('Cocinero','Admin'), stockPlatos.listar);
+router.patch('/productos/:id/stock', permitirRol('Cocinero','Admin'), stockPlatos.actualizar);
 router.get('/productos/:id/receta', permitirRol('Admin'), recetas.consultar);
 router.put('/productos/:id/receta', permitirRol('Admin'), recetas.guardar);
 router.get('/productos/admin', permitirRol('Admin'), productosAdmin.listarAdministracion);
