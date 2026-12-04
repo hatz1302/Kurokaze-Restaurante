@@ -16,11 +16,22 @@ Sistema web académico de gestión de restaurante-bar con atención por mesas, c
 
 - Git.
 - Node.js y npm (entorno probado: Node 26.13.0, npm 11.20.0).
-- MongoDB instalado y ejecutándose en el puerto 27017.
+- MongoDB instalado y ejecutándose en el puerto 27017, con Replica Set local `rs0` para las transacciones.
 - VS Code opcional.
 - Conexión a Internet para instalar dependencias.
 
 No se requiere Docker ni una clave de Gemini para la versión actual.
+
+## Preparación de MongoDB
+
+Para una instalación local de desarrollo, configura `replication.replSetName: rs0` en el archivo mongod.cfg (bloque YAML `replication:` con `replSetName: rs0` indentado dos espacios). Si ya tienes datos, detén la aplicación y respalda los datos con MongoDB detenido antes de editar la configuración. Reinicia el servicio y, solo si el conjunto aún no está inicializado, ejecuta:
+
+```bash
+mongosh --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]})"
+mongosh --eval "db.hello()"
+```
+
+Comprueba `setName: rs0` e `isWritablePrimary: true`. Conserva el acceso local y el nombre de tu base existente al actualizar MONGO_URI. Un nodo permite transacciones, pero no ofrece redundancia. Setup no modifica la configuración del servicio MongoDB.
 
 ## Instalación local
 
@@ -61,7 +72,7 @@ Los archivos .env.example documentan las variables. Los .env reales no deben sub
 | Archivo | Variable | Valor local |
 | --- | --- | --- |
 | backend/.env | PORT | 4000 |
-| backend/.env | MONGO_URI | mongodb://127.0.0.1:27017/kurokaze_restaurante |
+| backend/.env | MONGO_URI | mongodb://localhost:27017/kurokaze?replicaSet=rs0 |
 | backend/.env | JWT_SECRET | Generado por setup (mínimo 32 caracteres) |
 | backend/.env | CLIENT_ORIGIN | http://localhost:5173 |
 | frontend/.env | VITE_API_URL | http://localhost:4000/api |
