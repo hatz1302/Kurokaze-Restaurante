@@ -55,4 +55,21 @@ async function descontarStock({items, ordenId, responsable, claveOperacion, sess
   }
   return {detalle,porciones,movimientos};
 }
-module.exports = {descontarStock,ErrorStock};
+async function liberarStock({registro,ordenId,responsable,session}){
+  if(!session?.inTransaction()||!registro)throw Error('Contexto de devolución inválido');
+  for(const m of registro.movimientos){
+    const cantidad=-m.variacion;
+    const i=await Ingrediente.findById(m.ingrediente).session(session);
+    if(!i||!Number.isSafeInteger(cantidad)||cantidad<=0||!Number.isSafeInteger(i.stockActual+cantidad))throw new ErrorStock('No se puede devolver ingrediente');
+    const clave='liberar-'+ordenId+'-'+i._id;
+    const movimiento={_id:new mongoose.Types.ObjectId(),ingrediente:i._id,tipo:'Liberacion',variacion:cantidad,stockAnterior:i.stockActual,stockPosterior:i.stockActual+cantidad,costoUnitario:m.costoUnitario,motivo:'Cancelación sin preparación',responsable:new mongoose.Types.ObjectId(responsable),orden:ordenId,claveOperacion:clave,createdAt:new Date()};
+    const r=await Ingrediente.updateOne({_id:i._id,'historial.claveOperacion':{$ne:clave}},{$inc:{stockActual:cantidad},$push:{historial:movimiento}},{session});
+    if(r.modifiedCount!==1)throw new ErrorStock('Devolución duplicada');
+  }
+  for(const p of registro.porciones){
+    const producto=await Producto.findById(p.productoId).session(session);
+    if(!producto||!['Unidades','Mixto'].includes(producto.modoStock)||!Number.isSafeInteger(producto.stockPorciones+p.cantidad))throw new ErrorStock('Modo de stock cambiado; requiere revisión administrativa');
+    await Producto.updateOne({_id:p.productoId},{$inc:{stockPorciones:p.cantidad}},{session});
+  }
+}
+module.exports = {descontarStock,liberarStock,ErrorStock};
