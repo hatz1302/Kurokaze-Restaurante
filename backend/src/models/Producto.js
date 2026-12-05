@@ -29,7 +29,7 @@ const productoSchema = new mongoose.Schema(
     },
     descripcion: { type: String, trim: true, maxlength: 1000, default: '' },
     imagenUrl: { type: String, trim: true, maxlength: 2048, default: '' },
-    modoStock: { type: String, enum: ['SinControl', 'Receta', 'Unidades', 'Mixto'], default: 'SinControl' },
+    modoStock: { type: String, enum: ['SinControl', 'Receta', 'Unidades', 'Mixto'], default: 'Unidades' },
     stockPorciones: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },
     stockMinimo: { type: Number, default: 3, min: 0, validate: Number.isSafeInteger },
     activo: { type: Boolean, default: true },
