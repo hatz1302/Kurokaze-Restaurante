@@ -1,4 +1,5 @@
 const Producto = require('../models/Producto');
+const { prepararCambioModo } = require('./stockPlatosController');
 const { isValidObjectId } = require('mongoose');
 
 const categorias = Producto.schema.path('categoria').enumValues;
@@ -44,6 +45,7 @@ function validar(body, crear = false) {
   return datos;
 }
 function error(res, e) {
+  if (e.status) return res.status(e.status).json({message:e.message});
   if (e.name === 'ValidationError') return res.status(400).json({ message: e.message });
   return res.status(500).json({ message: 'Error al gestionar productos' });
 }
@@ -56,6 +58,7 @@ async function crearProducto(req, res) {
   let datos;
   try { datos = validar(req.body, true); } catch (e) { return res.status(400).json({ message: e.message }); }
   try {
+    if (['Receta','Mixto'].includes(datos.modoStock)) return res.status(409).json({message:'Crea el producto en Unidades y configura su receta primero'});
     const producto = await Producto.create(datos);
     notificar(req, producto);
     res.status(201).json(producto);
@@ -64,8 +67,11 @@ async function crearProducto(req, res) {
 async function modificar(req, res, datos) {
   if (!isValidObjectId(req.params.id)) return res.status(400).json({ message: 'ID inválido' });
   try {
-    const producto = await Producto.findByIdAndUpdate(req.params.id, { $set: datos }, { returnDocument: 'after', runValidators: true });
-    if (!producto) return res.status(404).json({ message: 'Producto no encontrado' });
+    const anterior=await Producto.findById(req.params.id);
+    if(!anterior)return res.status(404).json({message:'Producto no encontrado'});
+    const cambios=await prepararCambioModo(anterior,datos,req.usuario.id);
+    const producto=await Producto.findOneAndUpdate({_id:anterior._id,updatedAt:anterior.updatedAt},cambios,{returnDocument:'after',runValidators:true});
+    if(!producto)return res.status(409).json({message:'El producto cambió; actualiza e intenta nuevamente'});
     notificar(req, producto);
     res.json(producto);
   } catch (e) { error(res, e); }
