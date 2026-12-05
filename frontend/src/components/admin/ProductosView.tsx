@@ -27,7 +27,7 @@ function ProductoModal({ accion, opciones, cerrar, guardar }: { accion: Accion; 
   const [categoria,setCategoria] = useState(p?.categoria ?? opciones.categorias[0] ?? '');
   const [descripcion,setDescripcion] = useState(p?.descripcion ?? '');
   const [imagenUrl,setImagenUrl] = useState(p?.imagenUrl ?? '');
-  const [modoStock,setModoStock] = useState(p?.modoStock ?? 'SinControl');
+  const [modoStock,setModoStock] = useState(p?.modoStock ?? 'Unidades');
   const [stockPorciones,setStockPorciones] = useState(String(p?.stockPorciones ?? 0));
   const [stockMinimo,setStockMinimo] = useState(String(p?.stockMinimo ?? 3));
   const [disponible,setDisponible] = useState(p?.disponible ?? true);
@@ -62,7 +62,7 @@ function ProductoModal({ accion, opciones, cerrar, guardar }: { accion: Accion; 
           <label className="block text-sm">Stock mínimo<input required type="number" min="0" step="1" className={campo} value={stockMinimo} onChange={e=>setStockMinimo(e.target.value)}/></label>
         </div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={disponible} onChange={e=>setDisponible(e.target.checked)}/> Disponibilidad manual habilitada</label>
-        <p className="text-xs text-neutral-400">El stock es informativo hasta implementar las recetas y el descuento automático.</p>
+        <p className="text-xs text-neutral-400">El stock se descuenta al confirmar pedidos. En modo Unidades o Mixto, registra las porciones disponibles; en Receta o Mixto, configura los ingredientes.</p>
       </>}
       {error&&<p role="alert" className="text-rose-300 text-sm">{error}</p>}
       <div className="grid grid-cols-2 gap-3"><button type="button" disabled={ocupado} className={boton} onClick={cerrar}>Cancelar</button><button disabled={ocupado} className={dorado}>{ocupado?'Guardando...':'Confirmar'}</button></div>
