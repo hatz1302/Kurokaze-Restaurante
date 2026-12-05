@@ -30,7 +30,7 @@ router.get('/publico/carta/:qrId', async (req,res)=>{
   const qrId=req.params.qrId;
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(qrId))return res.status(404).json({message:'QR de mesa no válido'});
   try{
-    const mesa=await Mesa.findOne({qrId,activo:true}).select('codigo piso -_id').lean();
+    const mesa=await Mesa.findOne({qrId,$or:[{activo:true},{activo:{$exists:false}}]}).select('codigo piso -_id').lean();
     if(!mesa)return res.status(404).json({message:'QR de mesa no válido o mesa inactiva'});
     const stock=await stockPlatos.calcularStock();
     const mapa=new Map(stock.map(p=>[String(p._id),p]));
