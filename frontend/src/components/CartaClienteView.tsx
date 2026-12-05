@@ -38,12 +38,56 @@ function Destacados({productos,abrir}:{productos:Producto[];abrir:(id:string)=>v
 }
 
 type Linea = {productoId:string; cantidad:number; nota:string};
+const DURACION_CARRITO=4*60*60*1000;
+function claveCarrito(qrId:string|undefined){return 'kurokaze:carrito:v1:'+encodeURIComponent(qrId||'');}
+function recuperarCarrito(qrId:string|undefined):Linea[]{
+ if(!qrId)return [];
+ try{
+  const raw=localStorage.getItem(claveCarrito(qrId));
+  if(!raw)return [];
+  const data=JSON.parse(raw);
+  if(!data||!Number.isFinite(data.fecha)||data.fecha>Date.now()||Date.now()-data.fecha>=DURACION_CARRITO||!Array.isArray(data.lineas))return [];
+  const lineas:Linea[]=[];
+  const totales=new Map<string,number>();
+  for(const l of data.lineas){
+   if(!l||typeof l.productoId!=='string'||!/^[a-f0-9]{24}$/i.test(l.productoId)||!Number.isSafeInteger(l.cantidad)||l.cantidad<1||l.cantidad>99||typeof l.nota!=='string'||l.nota.length>250)continue;
+   const id=l.productoId.toLowerCase(),nota=l.nota.trim();
+   const total=(totales.get(id)||0)+l.cantidad;
+   if(total>99)continue;
+   totales.set(id,total);
+   const anterior=lineas.find(x=>x.productoId===id&&x.nota===nota);
+   if(anterior)anterior.cantidad+=l.cantidad;
+   else lineas.push({productoId:id,cantidad:l.cantidad,nota});
+  }
+  return lineas;
+ }catch{return [];}
+}
+
 export function CartaClienteView(){
  const {qrId}=useParams();
  return <CartaMesa key={qrId||''} qrId={qrId}/>;
 }
 function CartaMesa({qrId}:{qrId:string|undefined}){
- const [carrito,setCarrito]=useState<Linea[]>([]);
+ const [carrito,setCarrito]=useState<Linea[]>(()=>recuperarCarrito(qrId));
+ const [falloGuardado,setFalloGuardado]=useState(false);
+ useEffect(()=>{
+  if(!qrId)return;
+  try{
+   const key=claveCarrito(qrId);
+   if(!carrito.length)localStorage.removeItem(key);
+   else {
+    const lineas=JSON.stringify(carrito);
+    const raw=localStorage.getItem(key);
+    let anterior;
+    try{anterior=raw?JSON.parse(raw):null;}catch{anterior=null;}
+    if(!anterior||JSON.stringify(anterior.lineas)!==lineas)localStorage.setItem(key,JSON.stringify({fecha:Date.now(),lineas:carrito}));
+   }
+  }catch{
+   // Defer the notification to avoid a synchronous state update inside the effect.
+   const timer=window.setTimeout(()=>setFalloGuardado(true),0);
+   return ()=>window.clearTimeout(timer);
+  }
+ },[qrId,carrito]);
  const [cantidad,setCantidad]=useState(1);
  const [nota,setNota]=useState('');
  const [aviso,setAviso]=useState('');
@@ -127,6 +171,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  <span className="rounded-full bg-[#e9dfcc] px-4 py-2 text-sm font-medium">Mesa {carta.mesa.codigo} · Piso {carta.mesa.piso}</span>
  </nav>
  <label className="block mb-5"><span className="sr-only">Buscar platos</span><input type="search" value={busqueda} onChange={e=>{setBusqueda(e.target.value);setCategoria(null);setDetalle(null);setVerOrden(false);setEdicion(null);setAviso('');}} placeholder="¿Qué se te antoja?" className="w-full rounded-xl border border-stone-300 !bg-white !text-stone-900 px-4 py-3"/></label>
+ {falloGuardado&&<p role="status" className="mb-4 rounded-xl bg-amber-100 p-3 text-stone-900">No se pudo guardar el carrito en este navegador. Puedes seguir seleccionando productos, pero podrías perderlos al cerrar la página.</p>}
  {aviso&&<p role="status" className="mb-4 rounded-xl bg-[#e9dfcc] p-3 text-stone-900">{aviso}</p>}
  {verOrden?<section className="bg-white rounded-2xl p-5"><h1 className="text-2xl font-bold !text-stone-900 mb-4">Mi orden</h1>
  {!carrito.length&&<p>Tu carrito está vacío.</p>}
@@ -138,7 +183,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  {(!p?.disponible||acumuladas(l.productoId)>limite(p))&&<p className="text-red-700">Cantidad no disponible. Reduce las unidades o elimina el producto.</p>}
  </div></div>})}
  {carrito.length>0&&<button onClick={()=>{if(window.confirm('¿Vaciar todo el carrito?')){setCarrito([]);setEdicion(null);setAviso('Carrito vacío');}}} className="mt-4 !bg-stone-100 !text-red-700 rounded-lg px-4 py-2">Vaciar carrito</button>}
- <p className="text-xl font-bold my-5">Total estimado: {soles(total)}</p><p className="text-sm text-stone-600 mb-4">Tu selección aún no ha sido enviada a cocina.</p><button onClick={()=>{setVerOrden(false);setEdicion(null);}} className="!bg-stone-900 !text-white rounded-xl px-4 py-3">Seguir agregando productos</button></section>:elegido?<section>
+ <p className="text-xl font-bold my-5">Total estimado: {soles(total)}</p><p className="text-sm text-stone-600 mb-4">Tu selección aún no ha sido enviada a cocina. El carrito se guarda en este navegador durante cuatro horas desde el último cambio.</p><button onClick={()=>{setVerOrden(false);setEdicion(null);}} className="!bg-stone-900 !text-white rounded-xl px-4 py-3">Seguir agregando productos</button></section>:elegido?<section>
  <button onClick={()=>setDetalle(null)} className="mb-4 rounded-xl bg-stone-900 text-white px-4 py-2">← {categoria||busqueda.trim()?'Volver a productos':'Volver al inicio'}</button>
  <div className="grid md:grid-cols-2 gap-6 bg-white rounded-2xl overflow-hidden">
  <Foto key={elegido.id+elegido.imagenUrl} producto={elegido}/>
