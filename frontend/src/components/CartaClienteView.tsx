@@ -13,6 +13,30 @@ function Foto({producto}:{producto:Producto}) {
  </div>;
 }
 
+function Destacados({productos,abrir}:{productos:Producto[];abrir:(id:string)=>void}){
+ const [indice,setIndice]=useState(0);
+ const vistos=new Set<string>();
+ const platos=productos.filter(p=>{if(!p.disponible||!p.imagenUrl||vistos.has(p.categoria))return false;vistos.add(p.categoria);return true;}).slice(0,5);
+ const total=platos.length;
+ const plato=platos[indice%Math.max(1,total)];
+ return <section aria-label="Especialidades destacadas" className="relative rounded-2xl overflow-hidden bg-[#211e19] text-[#f7f1e6] mb-8">
+ <div className="grid md:grid-cols-2">
+ <div className="p-6 sm:p-10 flex flex-col justify-center items-start gap-3">
+ <p className="text-[#e8c779] text-xs tracking-[0.25em]">SABORES KUROKAZE</p>
+ <h1 className="text-3xl sm:text-5xl font-bold !text-[#f7f1e6]">{plato?.nombre||'Descubre los sabores de Japón'}</h1>
+ <p className="text-[#e8c779]">{plato?soles(plato.precio):'Explora nuestras especialidades'}</p>
+ {plato&&<button onClick={()=>abrir(plato.id)} className="!bg-[#e8c779] !text-stone-900 rounded-xl px-5 py-3">Ver especialidad</button>}
+ </div>
+ {plato&&<Foto key={plato.id+plato.imagenUrl} producto={plato}/>}
+ </div>
+ {total>1&&<div className="flex items-center justify-center gap-3 p-3" aria-label="Controles del carrusel">
+ <button aria-label="Anterior" onClick={()=>setIndice(i=>(i-1+total)%total)} className="!bg-stone-700 !text-white rounded-full px-3 py-2">‹</button>
+ {platos.map((p,i)=><button key={p.id} aria-label={'Mostrar '+p.nombre} aria-pressed={indice%total===i} onClick={()=>setIndice(i)} className={'!p-2 rounded-full '+(indice%total===i?'!bg-[#e8c779]':'!bg-stone-600')}/>)}
+ <button aria-label="Siguiente" onClick={()=>setIndice(i=>(i+1)%total)} className="!bg-stone-700 !text-white rounded-full px-3 py-2">›</button>
+ </div>}
+ </section>;
+}
+
 export function CartaClienteView(){
  const {qrId}=useParams();
  const [categoria,setCategoria]=useState<string|null>(null);
@@ -56,12 +80,12 @@ export function CartaClienteView(){
  </nav>
  <label className="block mb-5"><span className="sr-only">Buscar platos</span><input type="search" value={busqueda} onChange={e=>{setBusqueda(e.target.value);setCategoria(null);setDetalle(null);}} placeholder="¿Qué se te antoja?" className="w-full rounded-xl border border-stone-300 !bg-white !text-stone-900 px-4 py-3"/></label>
  {elegido?<section>
- <button onClick={()=>setDetalle(null)} className="mb-4 rounded-xl bg-stone-900 text-white px-4 py-2">← Volver a productos</button>
+ <button onClick={()=>setDetalle(null)} className="mb-4 rounded-xl bg-stone-900 text-white px-4 py-2">← {categoria||busqueda.trim()?'Volver a productos':'Volver al inicio'}</button>
  <div className="grid md:grid-cols-2 gap-6 bg-white rounded-2xl overflow-hidden">
  <Foto key={elegido.id+elegido.imagenUrl} producto={elegido}/>
  <div className="p-6"><p className="text-stone-600">{elegido.categoria}</p><h1 className="text-3xl font-bold !text-stone-900 my-3">{elegido.nombre}</h1><p className="text-stone-700 whitespace-pre-line">{elegido.descripcion||'Consulta al personal para conocer más sobre este plato.'}</p><p className="text-2xl font-bold my-4">{soles(elegido.precio)}</p><p className="text-stone-700">{elegido.disponible?'Disponible':'No disponible'}</p></div>
  </div></section>:!categoria&&!busqueda.trim()?<>
- <section className="rounded-2xl bg-[#30291f] text-[#f7f1e6] p-6 sm:p-10 mb-8"><p className="text-[#e8c779] text-xs tracking-widest">BIENVENIDO</p><h1 className="text-3xl sm:text-5xl font-bold mt-3 !text-[#f7f1e6]">Descubre los sabores de Japón</h1><p className="mt-3">Elige una categoría y explora nuestra carta.</p></section>
+ <Destacados productos={productos} abrir={id=>{setDetalle(id);window.scrollTo(0,0);}}/>
  <h2 className="text-2xl font-bold !text-stone-900 mb-5">Empieza tu pedido aquí</h2>
  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
  {categorias.map(cat=>{const grupo=productos.filter(p=>p.categoria===cat);const foto=grupo.find(p=>p.disponible&&p.imagenUrl)||grupo.find(p=>p.imagenUrl)||grupo[0];return <button key={cat} onClick={()=>abrirCategoria(cat)} className="!p-0 !bg-white !text-stone-900 rounded-2xl overflow-hidden border border-stone-200 shadow-sm text-center"><Foto key={foto.id+foto.imagenUrl} producto={foto}/><div className="p-3"><p className="font-bold break-words">{cat}</p><p className="text-xs text-stone-600">{grupo.length} productos</p></div></button>})}
