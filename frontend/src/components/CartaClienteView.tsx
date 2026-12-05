@@ -48,6 +48,8 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  const [nota,setNota]=useState('');
  const [aviso,setAviso]=useState('');
  const [verOrden,setVerOrden]=useState(false);
+ const [edicion,setEdicion]=useState<number|null>(null);
+ const [notaEdicion,setNotaEdicion]=useState('');
  const [categoria,setCategoria]=useState<string|null>(null);
  const [busqueda,setBusqueda]=useState('');
  const [detalle,setDetalle]=useState<string|null>(null);
@@ -92,11 +94,29 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   setAviso('Agregado a tu orden: '+p.nombre);
   setCantidad(1);setNota('');
  }
- function inicio(){setVerOrden(false);setAviso('');setCategoria(null);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
+ function ajustar(i:number,delta:number){
+  setCarrito(prev=>{
+   const l=prev[i];if(!l||l.cantidad+delta<1)return prev;
+   const p=productos.find(x=>x.id===l.productoId);
+   if(delta>0&&(!p||prev.filter(x=>x.productoId===l.productoId).reduce((s,x)=>s+x.cantidad,0)+delta>limite(p)))return prev;
+   return prev.map((x,j)=>j===i?{...x,cantidad:x.cantidad+delta}:x);
+  });
+ }
+ function guardarNota(i:number){
+  const limpia=notaEdicion.trim().slice(0,250);
+  setCarrito(prev=>{
+   const l=prev[i];if(!l)return prev;
+   const otro=prev.findIndex((x,j)=>j!==i&&x.productoId===l.productoId&&x.nota===limpia);
+   if(otro<0)return prev.map((x,j)=>j===i?{...x,nota:limpia}:x);
+   return prev.map((x,j)=>j===otro?{...x,cantidad:x.cantidad+l.cantidad}:x).filter((_,j)=>j!==i);
+  });
+  setEdicion(null);setAviso('Comentario actualizado');
+ }
+ function inicio(){setEdicion(null);setVerOrden(false);setAviso('');setCategoria(null);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
  function abrirCategoria(cat:string){setCategoria(cat);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
  return <main className="min-h-screen bg-[#f7f1e6] text-stone-900">
  <header className="sticky top-0 z-20 bg-[#211e19] text-[#e8c779] px-4 py-3 text-center">
- <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs tracking-[0.4em]">黒風</p><p className="text-xl sm:text-3xl font-bold tracking-widest">KUROKAZE</p></div>{carta&&<button onClick={()=>{setVerOrden(v=>!v);setAviso('');window.scrollTo(0,0);}} className="!bg-[#e8c779] !text-stone-900 rounded-xl px-4 py-2 font-bold">Mi orden ({unidades}) · {soles(total)}</button>}</div>
+ <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs tracking-[0.4em]">黒風</p><p className="text-xl sm:text-3xl font-bold tracking-widest">KUROKAZE</p></div>{carta&&<button onClick={()=>{setVerOrden(v=>!v);setEdicion(null);setAviso('');window.scrollTo(0,0);}} className="!bg-[#e8c779] !text-stone-900 rounded-xl px-4 py-2 font-bold">Mi orden ({unidades}) · {soles(total)}</button>}</div>
  </header>
  <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6">
  {!carta&&!error&&<p role="status" className="py-16 text-center">Cargando nuestra carta…</p>}
@@ -106,12 +126,19 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  <button onClick={inicio} className="rounded-xl bg-stone-900 text-white px-4 py-2">Inicio</button>
  <span className="rounded-full bg-[#e9dfcc] px-4 py-2 text-sm font-medium">Mesa {carta.mesa.codigo} · Piso {carta.mesa.piso}</span>
  </nav>
- <label className="block mb-5"><span className="sr-only">Buscar platos</span><input type="search" value={busqueda} onChange={e=>{setBusqueda(e.target.value);setCategoria(null);setDetalle(null);setVerOrden(false);setAviso('');}} placeholder="¿Qué se te antoja?" className="w-full rounded-xl border border-stone-300 !bg-white !text-stone-900 px-4 py-3"/></label>
+ <label className="block mb-5"><span className="sr-only">Buscar platos</span><input type="search" value={busqueda} onChange={e=>{setBusqueda(e.target.value);setCategoria(null);setDetalle(null);setVerOrden(false);setEdicion(null);setAviso('');}} placeholder="¿Qué se te antoja?" className="w-full rounded-xl border border-stone-300 !bg-white !text-stone-900 px-4 py-3"/></label>
  {aviso&&<p role="status" className="mb-4 rounded-xl bg-[#e9dfcc] p-3 text-stone-900">{aviso}</p>}
  {verOrden?<section className="bg-white rounded-2xl p-5"><h1 className="text-2xl font-bold !text-stone-900 mb-4">Mi orden</h1>
  {!carrito.length&&<p>Tu carrito está vacío.</p>}
- {carrito.map((l,i)=>{const p=productos.find(x=>x.id===l.productoId);return <div key={l.productoId+'|'+l.nota} className="border-b border-stone-200 py-4 flex flex-wrap justify-between gap-3"><div><p className="font-bold">{p?.nombre||'Producto no disponible'}</p><p>Cantidad: {l.cantidad}</p>{l.nota&&<p className="break-all text-sm">Comentario: {l.nota}</p>}{(!p?.disponible||acumuladas(l.productoId)>limite(p))&&<p className="text-red-700">Cantidad no disponible. Elimina esta línea o ajusta tu selección.</p>}</div><div><p className="font-bold">{p?soles(p.precio*l.cantidad):'—'}</p><button onClick={()=>setCarrito(prev=>prev.filter((_,j)=>j!==i))} className="!bg-stone-100 !text-red-700 rounded-lg px-3 py-2">Eliminar</button></div></div>})}
- <p className="text-xl font-bold my-5">Total estimado: {soles(total)}</p><p className="text-sm text-stone-600 mb-4">Tu selección aún no ha sido enviada a cocina.</p><button onClick={()=>setVerOrden(false)} className="!bg-stone-900 !text-white rounded-xl px-4 py-3">Seguir agregando productos</button></section>:elegido?<section>
+ {carrito.map((l,i)=>{const p=productos.find(x=>x.id===l.productoId);return <div key={l.productoId+'|'+l.nota} className="border-b border-stone-200 py-4 grid gap-3 sm:grid-cols-[96px_1fr]">
+ {p&&<div className="w-24 rounded-xl overflow-hidden"><Foto key={p.imagenUrl} producto={p}/></div>}
+ <div className="min-w-0 space-y-3"><div className="flex flex-wrap justify-between gap-2"><p className="font-bold break-words">{p?.nombre||'Producto no disponible'}</p><strong>{p?soles(p.precio*l.cantidad):'—'}</strong></div>
+ <div className="flex flex-wrap items-center gap-3"><button aria-label={'Disminuir '+(p?.nombre||'cantidad')} disabled={l.cantidad<=1} onClick={()=>ajustar(i,-1)} className="!bg-stone-100 !text-stone-900 rounded-lg px-4 py-2">−</button><strong>{l.cantidad}</strong><button aria-label={'Aumentar '+(p?.nombre||'cantidad')} disabled={!p||acumuladas(l.productoId)>=limite(p)} onClick={()=>ajustar(i,1)} className="!bg-stone-100 !text-stone-900 rounded-lg px-4 py-2">+</button><button onClick={()=>{setCarrito(prev=>prev.filter((_,j)=>j!==i));setEdicion(null);setAviso('Producto eliminado');}} className="!bg-stone-100 !text-red-700 rounded-lg px-3 py-2">Eliminar</button></div>
+ {edicion===i?<div className="space-y-2"><label className="block text-sm">Comentario para cocina<textarea maxLength={250} value={notaEdicion} onChange={e=>setNotaEdicion(e.target.value)} className="block w-full rounded-lg border border-stone-300 !bg-white !text-stone-900 p-3" rows={3}/></label><div className="flex flex-wrap gap-2"><button onClick={()=>guardarNota(i)} className="!bg-stone-900 !text-white rounded-lg px-3 py-2">Guardar comentario</button><button onClick={()=>setEdicion(null)} className="!bg-stone-100 !text-stone-900 rounded-lg px-3 py-2">Cancelar</button></div></div>:<div><p className="break-words text-sm">{l.nota?'Comentario: '+l.nota:'Sin comentario'}</p><button onClick={()=>{setEdicion(i);setNotaEdicion(l.nota);}} className="!bg-stone-100 !text-stone-900 rounded-lg px-3 py-2 mt-2">Editar comentario</button></div>}
+ {(!p?.disponible||acumuladas(l.productoId)>limite(p))&&<p className="text-red-700">Cantidad no disponible. Reduce las unidades o elimina el producto.</p>}
+ </div></div>})}
+ {carrito.length>0&&<button onClick={()=>{if(window.confirm('¿Vaciar todo el carrito?')){setCarrito([]);setEdicion(null);setAviso('Carrito vacío');}}} className="mt-4 !bg-stone-100 !text-red-700 rounded-lg px-4 py-2">Vaciar carrito</button>}
+ <p className="text-xl font-bold my-5">Total estimado: {soles(total)}</p><p className="text-sm text-stone-600 mb-4">Tu selección aún no ha sido enviada a cocina.</p><button onClick={()=>{setVerOrden(false);setEdicion(null);}} className="!bg-stone-900 !text-white rounded-xl px-4 py-3">Seguir agregando productos</button></section>:elegido?<section>
  <button onClick={()=>setDetalle(null)} className="mb-4 rounded-xl bg-stone-900 text-white px-4 py-2">← {categoria||busqueda.trim()?'Volver a productos':'Volver al inicio'}</button>
  <div className="grid md:grid-cols-2 gap-6 bg-white rounded-2xl overflow-hidden">
  <Foto key={elegido.id+elegido.imagenUrl} producto={elegido}/>
