@@ -33,6 +33,7 @@ async function guardar(req,res){
     if(await Ingrediente.countDocuments({_id:{$in:datos.map(d=>d.ingrediente)},activo:true})!==datos.length)return res.status(400).json({message:'Ingrediente inexistente o inactivo'});
     await Receta.init();
     const receta=await Receta.findOneAndUpdate({producto:p._id},{$set:{ingredientes:datos}},{upsert:true,returnDocument:'after',runValidators:true});
+    req.app.get('io')?.emit('stock:actualizado');
     res.json(await resumen(p,receta));
   }catch(e){res.status(e.code===11000?409:e.name==='ValidationError'?400:500).json({message:'No se pudo guardar la receta'});}
 }
