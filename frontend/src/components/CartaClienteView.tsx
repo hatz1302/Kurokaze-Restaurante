@@ -37,8 +37,17 @@ function Destacados({productos,abrir}:{productos:Producto[];abrir:(id:string)=>v
  </section>;
 }
 
+type Linea = {productoId:string; cantidad:number; nota:string};
 export function CartaClienteView(){
  const {qrId}=useParams();
+ return <CartaMesa key={qrId||''} qrId={qrId}/>;
+}
+function CartaMesa({qrId}:{qrId:string|undefined}){
+ const [carrito,setCarrito]=useState<Linea[]>([]);
+ const [cantidad,setCantidad]=useState(1);
+ const [nota,setNota]=useState('');
+ const [aviso,setAviso]=useState('');
+ const [verOrden,setVerOrden]=useState(false);
  const [categoria,setCategoria]=useState<string|null>(null);
  const [busqueda,setBusqueda]=useState('');
  const [detalle,setDetalle]=useState<string|null>(null);
@@ -64,11 +73,26 @@ export function CartaClienteView(){
  const normalizar=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const filtrados=productos.filter(p=>(!categoria||categoria===p.categoria)&&normalizar(p.nombre+' '+p.descripcion+' '+p.categoria).includes(normalizar(busqueda.trim())));
  const elegido=productos.find(p=>p.id===detalle);
- function inicio(){setCategoria(null);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
+ const unidades=carrito.reduce((s,l)=>s+l.cantidad,0);
+ const total=carrito.reduce((s,l)=>s+Math.round((productos.find(p=>p.id===l.productoId)?.precio||0)*100)*l.cantidad,0)/100;
+ function abrirProducto(id:string){setDetalle(id);setCantidad(1);setNota('');setAviso('');setVerOrden(false);window.scrollTo(0,0);}
+ function agregar(p:Producto,n:number,comentario:string){
+  if(!p.disponible||!Number.isInteger(n)||n<1||n>99)return;
+  const limpia=comentario.trim().slice(0,250);
+  const acumulado=carrito.filter(l=>l.productoId===p.id).reduce((s,l)=>s+l.cantidad,0);
+  if(acumulado+n>99){setAviso('Máximo 99 unidades por producto.');return;}
+  setCarrito(prev=>{
+   const i=prev.findIndex(l=>l.productoId===p.id&&l.nota===limpia);
+   return i<0?[...prev,{productoId:p.id,cantidad:n,nota:limpia}]:prev.map((l,j)=>j===i?{...l,cantidad:l.cantidad+n}:l);
+  });
+  setAviso('Agregado a tu orden: '+p.nombre);
+  setCantidad(1);setNota('');
+ }
+ function inicio(){setVerOrden(false);setAviso('');setCategoria(null);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
  function abrirCategoria(cat:string){setCategoria(cat);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
  return <main className="min-h-screen bg-[#f7f1e6] text-stone-900">
- <header className="bg-[#211e19] text-[#e8c779] px-5 py-6 text-center">
- <p className="text-sm tracking-[0.4em]">黒風</p><p className="text-3xl font-bold tracking-[0.18em]">KUROKAZE</p><p className="text-xs tracking-widest mt-2">JAPANESE RESTAURANT &amp; BAR</p>
+ <header className="sticky top-0 z-20 bg-[#211e19] text-[#e8c779] px-4 py-3 text-center">
+ <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs tracking-[0.4em]">黒風</p><p className="text-xl sm:text-3xl font-bold tracking-widest">KUROKAZE</p></div>{carta&&<button onClick={()=>{setVerOrden(v=>!v);setAviso('');window.scrollTo(0,0);}} className="!bg-[#e8c779] !text-stone-900 rounded-xl px-4 py-2 font-bold">Mi orden ({unidades}) · {soles(total)}</button>}</div>
  </header>
  <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6">
  {!carta&&!error&&<p role="status" className="py-16 text-center">Cargando nuestra carta…</p>}
@@ -78,14 +102,18 @@ export function CartaClienteView(){
  <button onClick={inicio} className="rounded-xl bg-stone-900 text-white px-4 py-2">Inicio</button>
  <span className="rounded-full bg-[#e9dfcc] px-4 py-2 text-sm font-medium">Mesa {carta.mesa.codigo} · Piso {carta.mesa.piso}</span>
  </nav>
- <label className="block mb-5"><span className="sr-only">Buscar platos</span><input type="search" value={busqueda} onChange={e=>{setBusqueda(e.target.value);setCategoria(null);setDetalle(null);}} placeholder="¿Qué se te antoja?" className="w-full rounded-xl border border-stone-300 !bg-white !text-stone-900 px-4 py-3"/></label>
- {elegido?<section>
+ <label className="block mb-5"><span className="sr-only">Buscar platos</span><input type="search" value={busqueda} onChange={e=>{setBusqueda(e.target.value);setCategoria(null);setDetalle(null);setVerOrden(false);setAviso('');}} placeholder="¿Qué se te antoja?" className="w-full rounded-xl border border-stone-300 !bg-white !text-stone-900 px-4 py-3"/></label>
+ {aviso&&<p role="status" className="mb-4 rounded-xl bg-[#e9dfcc] p-3 text-stone-900">{aviso}</p>}
+ {verOrden?<section className="bg-white rounded-2xl p-5"><h1 className="text-2xl font-bold !text-stone-900 mb-4">Mi orden</h1>
+ {!carrito.length&&<p>Tu carrito está vacío.</p>}
+ {carrito.map((l,i)=>{const p=productos.find(x=>x.id===l.productoId);return <div key={l.productoId+'|'+l.nota} className="border-b border-stone-200 py-4 flex flex-wrap justify-between gap-3"><div><p className="font-bold">{p?.nombre||'Producto no disponible'}</p><p>Cantidad: {l.cantidad}</p>{l.nota&&<p className="break-all text-sm">Comentario: {l.nota}</p>}{!p?.disponible&&<p className="text-red-700">No disponible</p>}</div><div><p className="font-bold">{p?soles(p.precio*l.cantidad):'—'}</p><button onClick={()=>setCarrito(prev=>prev.filter((_,j)=>j!==i))} className="!bg-stone-100 !text-red-700 rounded-lg px-3 py-2">Eliminar</button></div></div>})}
+ <p className="text-xl font-bold my-5">Total estimado: {soles(total)}</p><p className="text-sm text-stone-600 mb-4">Tu selección aún no ha sido enviada a cocina.</p><button onClick={()=>setVerOrden(false)} className="!bg-stone-900 !text-white rounded-xl px-4 py-3">Seguir agregando productos</button></section>:elegido?<section>
  <button onClick={()=>setDetalle(null)} className="mb-4 rounded-xl bg-stone-900 text-white px-4 py-2">← {categoria||busqueda.trim()?'Volver a productos':'Volver al inicio'}</button>
  <div className="grid md:grid-cols-2 gap-6 bg-white rounded-2xl overflow-hidden">
  <Foto key={elegido.id+elegido.imagenUrl} producto={elegido}/>
- <div className="p-6"><p className="text-stone-600">{elegido.categoria}</p><h1 className="text-3xl font-bold !text-stone-900 my-3">{elegido.nombre}</h1><p className="text-stone-700 whitespace-pre-line">{elegido.descripcion||'Consulta al personal para conocer más sobre este plato.'}</p><p className="text-2xl font-bold my-4">{soles(elegido.precio)}</p><p className="text-stone-700">{elegido.disponible?'Disponible':'No disponible'}</p></div>
+ <div className="p-6"><p className="text-stone-600">{elegido.categoria}</p><h1 className="text-3xl font-bold !text-stone-900 my-3">{elegido.nombre}</h1><p className="text-stone-700 whitespace-pre-line">{elegido.descripcion||'Consulta al personal para conocer más sobre este plato.'}</p><p className="text-2xl font-bold my-4">{soles(elegido.precio)}</p><p className="text-stone-700">{elegido.disponible?'Disponible':'No disponible'}</p>{elegido.disponible&&<div className="mt-5 space-y-4"><div className="flex items-center gap-4"><span>Cantidad</span><button aria-label="Disminuir cantidad" disabled={cantidad<=1} onClick={()=>setCantidad(n=>Math.max(1,n-1))} className="!bg-stone-100 !text-stone-900 px-4 py-2">−</button><strong>{cantidad}</strong><button aria-label="Aumentar cantidad" disabled={cantidad>=99} onClick={()=>setCantidad(n=>Math.min(99,n+1))} className="!bg-stone-100 !text-stone-900 px-4 py-2">+</button></div><label className="block">Comentario para cocina (opcional)<textarea value={nota} maxLength={250} onChange={e=>setNota(e.target.value)} placeholder="Ej. Poco picante, sin cebolla" className="block w-full mt-2 rounded-xl border border-stone-300 !bg-white !text-stone-900 p-3" rows={3}/></label><button onClick={()=>agregar(elegido,cantidad,nota)} className="w-full !bg-[#211e19] !text-[#e8c779] rounded-xl px-4 py-3 font-bold">Agregar al carrito · {soles(elegido.precio*cantidad)}</button></div>}</div>
  </div></section>:!categoria&&!busqueda.trim()?<>
- <Destacados productos={productos} abrir={id=>{setDetalle(id);window.scrollTo(0,0);}}/>
+ <Destacados productos={productos} abrir={abrirProducto}/>
  <h2 className="text-2xl font-bold !text-stone-900 mb-5">Empieza tu pedido aquí</h2>
  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
  {categorias.map(cat=>{const grupo=productos.filter(p=>p.categoria===cat);const foto=grupo.find(p=>p.disponible&&p.imagenUrl)||grupo.find(p=>p.imagenUrl)||grupo[0];return <button key={cat} onClick={()=>abrirCategoria(cat)} className="!p-0 !bg-white !text-stone-900 rounded-2xl overflow-hidden border border-stone-200 shadow-sm text-center"><Foto key={foto.id+foto.imagenUrl} producto={foto}/><div className="p-3"><p className="font-bold break-words">{cat}</p><p className="text-xs text-stone-600">{grupo.length} productos</p></div></button>})}
@@ -96,7 +124,7 @@ export function CartaClienteView(){
  <h2 className="text-2xl font-bold !text-stone-900 mb-4">{categoria||'Resultados de búsqueda'}</h2>
  {!filtrados.length&&<p>No encontramos productos.</p>}
  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
- {filtrados.map(p=><button key={p.id} onClick={()=>{setDetalle(p.id);window.scrollTo(0,0);}} className="!p-0 !bg-white !text-stone-900 text-left rounded-2xl overflow-hidden border border-stone-200 shadow-sm flex flex-col"><Foto key={p.imagenUrl} producto={p}/><div className="p-3 flex flex-col flex-1 gap-2 w-full"><p className="font-bold break-words">{p.nombre}</p><strong>{soles(p.precio)}</strong><span className={'text-xs rounded-full px-2 py-1 '+(p.disponible?'bg-emerald-100 text-emerald-900':'bg-stone-200 text-stone-700')}>{p.disponible?'Disponible':'No disponible'}</span><span className="text-sm underline">Ver detalle</span></div></button>)}
+ {filtrados.map(p=><button key={p.id} onClick={()=>abrirProducto(p.id)} className="!p-0 !bg-white !text-stone-900 text-left rounded-2xl overflow-hidden border border-stone-200 shadow-sm flex flex-col"><Foto key={p.imagenUrl} producto={p}/><div className="p-3 flex flex-col flex-1 gap-2 w-full"><p className="font-bold break-words">{p.nombre}</p><strong>{soles(p.precio)}</strong><span className={'text-xs rounded-full px-2 py-1 '+(p.disponible?'bg-emerald-100 text-emerald-900':'bg-stone-200 text-stone-700')}>{p.disponible?'Disponible':'No disponible'}</span><span className="text-sm rounded-lg px-2 py-2 text-center !bg-[#211e19] !text-[#e8c779]">{p.disponible?'Agregar al carrito':'Ver detalle'}</span></div></button>)}
  </div></section>}
  </>}
  </div><footer className="text-center text-sm text-stone-600 p-6">KUROKAZE · Gracias por tu visita</footer>
