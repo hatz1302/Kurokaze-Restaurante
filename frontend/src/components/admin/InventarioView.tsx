@@ -1,3 +1,4 @@
+import { io } from 'socket.io-client';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { obtenerToken, limpiarSesion } from '../../utils/sesion';
@@ -74,12 +75,14 @@ export function InventarioView(){
  if(res.status===401){limpiarSesion();navigate('/login',{replace:true});throw Error('Sesión vencida');}
  const data=await res.json();if(!res.ok)throw Error(data.message||'Error de inventario');return data;
  },[token,navigate]);
+ const [conectado,setConectado]=useState(false);
+ useEffect(()=>{if(!token)return;const socket=io(import.meta.env.VITE_SOCKET_URL||'http://localhost:4000',{auth:{token}});const actualizar=()=>setRevision(v=>v+1);socket.on('connect',()=>{setConectado(true);actualizar();});socket.on('disconnect',()=>setConectado(false));socket.on('connect_error',()=>setConectado(false));socket.on('stock:actualizado',actualizar);socket.on('producto:actualizado',actualizar);return()=>{socket.removeAllListeners();socket.disconnect();};},[token]);
  useEffect(()=>{let vigente=true;solicitar('/ingredientes').then(v=>{if(vigente){setLista(v as Ingrediente[]);setError('');}}).catch(e=>{if(vigente)setError(e.message);}).finally(()=>{if(vigente)setCargando(false);});return()=>{vigente=false;};},[solicitar,revision]);
  const activos=lista.filter(i=>i.activo);const pendientes=activos.filter(i=>i.stockActual>0&&i.costoUnitario==null).length;
  const valor=activos.reduce((s,i)=>s+i.stockActual*(i.costoUnitario??0),0);
  const visibles=lista.filter(i=>i.nombre.toLowerCase().includes(busqueda.trim().toLowerCase())&&(!filtro||estado(i)===filtro));
  const tarjetas=[['Ingredientes',lista.length],['Stock bajo',activos.filter(i=>estado(i)==='Stock bajo').length],['Agotados',activos.filter(i=>estado(i)==='Agotado').length],['Valor conocido',dinero(valor)]];
- return <><header className="flex flex-wrap justify-between items-center gap-4 mb-6"><div><p className="text-xs uppercase tracking-widest text-amber-400">Control de insumos</p><h1 className="text-3xl font-semibold mt-2">Inventario</h1><p className="text-sm text-neutral-400">Gestiona existencias, costos y movimientos.</p></div><div className="flex flex-wrap gap-2"><button className={dorado} onClick={()=>setAccion({tipo:'crear'})}>+ Nuevo ingrediente</button><button className={boton} onClick={()=>{setCargando(true);setRevision(v=>v+1);}}>Actualizar</button></div></header>
+ return <><header className="flex flex-wrap justify-between items-center gap-4 mb-6"><div><p className="text-xs uppercase tracking-widest text-amber-400">Control de insumos</p><h1 className="text-3xl font-semibold mt-2">Inventario</h1><p className="text-sm text-neutral-400">Gestiona existencias, costos y movimientos.</p></div><div className="flex flex-wrap gap-2"><span role="status" className={conectado?"text-emerald-300 text-sm self-center":"text-amber-300 text-sm self-center"}>{conectado?"En tiempo real":"Sin conexión en tiempo real"}</span><button className={dorado} onClick={()=>setAccion({tipo:'crear'})}>+ Nuevo ingrediente</button><button className={boton} onClick={()=>{setCargando(true);setRevision(v=>v+1);}}>Actualizar</button></div></header>
  {aviso&&<p role="status" className="text-emerald-300 mb-4">{aviso}</p>}
  <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-3">{tarjetas.map(([n,v])=><div key={n} className="rounded-xl border border-white/10 bg-neutral-900 p-4"><p className="text-2xl font-semibold text-amber-200">{cargando||error?'—':v}</p><p className="text-sm text-neutral-400">{n}</p></div>)}</div>
  {pendientes>0&&<p className="text-xs text-amber-300 mb-4">Valor parcial: {pendientes} ingredientes con existencias sin costo registrado.</p>}
