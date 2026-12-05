@@ -37,7 +37,8 @@ router.get('/publico/carta/:qrId', async (req,res)=>{
     const productos=await Producto.find({activo:true}).select('nombre precio categoria descripcion imagenUrl disponible').sort({categoria:1,nombre:1}).lean();
     res.json({mesa:{codigo:mesa.codigo,piso:mesa.piso},productos:productos.map(p=>({
       id:String(p._id),nombre:p.nombre,precio:p.precio,categoria:p.categoria,descripcion:p.descripcion||'',imagenUrl:p.imagenUrl||'',
-      disponible:p.disponible!==false&&mapa.has(String(p._id))&&mapa.get(String(p._id)).stockEfectivo!==0
+      disponible:p.disponible!==false&&mapa.has(String(p._id))&&mapa.get(String(p._id)).stockEfectivo!==0,
+      limitePedido:Math.min(99,mapa.get(String(p._id))?.stockEfectivo ?? (mapa.has(String(p._id))?99:0))
     }))});
   }catch(e){res.status(500).json({message:'No se pudo consultar la carta'});}
 });
