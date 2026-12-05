@@ -103,7 +103,7 @@ export function ProductosView() {
     if(!token)return;
     const socket=io(SOCKET,{auth:{token}});
     const actualizar=()=>setRevision(v=>v+1);
-    socket.on('connect',actualizar);socket.on('producto:actualizado',actualizar);
+    socket.on('connect',actualizar);socket.on('producto:actualizado',actualizar);socket.on('stock:actualizado',actualizar);
     return()=>{socket.removeAllListeners();socket.disconnect();};
   },[token]);
   async function guardar(ruta:string,metodo:string,datos:object){
