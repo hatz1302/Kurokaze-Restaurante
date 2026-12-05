@@ -17,12 +17,12 @@ const fallo = (res,e) => res.status(e.name==='ValidationError'?400:500).json({me
 async function listar(req,res){try{res.json(await Ingrediente.find().sort({nombre:1}));}catch(e){fallo(res,e);}}
 async function crear(req,res){
   let datos;try{datos=validar(req.body,true);}catch(e){return res.status(400).json({message:e.message});}
-  try{const i=await Ingrediente.create(datos);const salida=i.toObject();delete salida.historial;res.status(201).json(salida);}catch(e){fallo(res,e);}
+  try{const i=await Ingrediente.create(datos);const salida=i.toObject();delete salida.historial;req.app.get('io')?.emit('stock:actualizado');res.status(201).json(salida);}catch(e){fallo(res,e);}
 }
 async function editar(req,res){
   if(!isValidObjectId(req.params.id))return res.status(400).json({message:'ID inválido'});
   let datos;try{datos=validar(req.body,false);}catch(e){return res.status(400).json({message:e.message});}
-  try{const i=await Ingrediente.findByIdAndUpdate(req.params.id,{$set:datos},{returnDocument:'after',runValidators:true});if(!i)return res.status(404).json({message:'Ingrediente no encontrado'});res.json(i);}catch(e){fallo(res,e);}
+  try{const i=await Ingrediente.findByIdAndUpdate(req.params.id,{$set:datos},{returnDocument:'after',runValidators:true});if(!i)return res.status(404).json({message:'Ingrediente no encontrado'});req.app.get('io')?.emit('stock:actualizado');res.json(i);}catch(e){fallo(res,e);}
 }
 async function movimiento(req,res){
   if(!isValidObjectId(req.params.id))return res.status(400).json({message:'ID inválido'});
@@ -38,7 +38,7 @@ async function movimiento(req,res){
       if(!i.activo||!entero(saldo))return res.status(409).json({message:'Ingrediente inactivo o stock insuficiente'});
       const m={_id:new Types.ObjectId(),ingrediente:i._id,tipo,variacion,stockAnterior:i.stockActual,stockPosterior:saldo,costoUnitario:i.costoUnitario,motivo:motivo.trim(),responsable:new Types.ObjectId(req.usuario.id),claveOperacion,createdAt:new Date()};
       const actualizado=await Ingrediente.findOneAndUpdate({_id:i._id,activo:true,stockActual:i.stockActual,costoUnitario:i.costoUnitario,'historial.claveOperacion':{$ne:claveOperacion}},{$set:{stockActual:saldo},$push:{historial:m}},{returnDocument:'after',runValidators:true});
-      if(actualizado)return res.status(201).json(m);
+      if(actualizado){req.app.get('io')?.emit('stock:actualizado');return res.status(201).json(m);}
     }
     res.status(409).json({message:'Inventario modificado simultáneamente; reintenta con la misma clave'});
   }catch(e){fallo(res,e);}
