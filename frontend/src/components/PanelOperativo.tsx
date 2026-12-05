@@ -195,12 +195,14 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
     });
 
     socket.on('producto:actualizado', (prod: Producto) => {
-      setProductos((prev) => prev.map((p) => (p._id === prod._id ? prod : p)));
+      void cargarTodo(token);
       if (prod.disponible === false && (rol === 'Mozo' || rol === 'Admin')) {
         mostrarAviso(`"${prod.nombre}" marcado como AGOTADO en cocina`);
       }
     });
 
+    socket.on('connect', () => cargarTodo(token));
+    socket.on('stock:actualizado', () => cargarTodo(token));
     socket.on('orden:actualizada', () => cargarTodo(token));
     socket.on('orden:pagada', () => cargarTodo(token));
     socket.on('mesa:actualizada', () => cargarTodo(token));
