@@ -90,7 +90,11 @@ router.post('/publico/carta/:qrId/validar', async (req,res)=>{
   }catch(e){res.status(500).json({message:'No se pudo validar el carrito'});}
 });
 
+const solicitudes = require('../controllers/solicitudPedidoController');
+router.post('/publico/carta/:qrId/solicitudes', solicitudes.crear);
+
 router.use(verificarToken);
+router.get('/solicitudes', permitirRol('Mozo','Admin'), solicitudes.listar);
 router.get('/ingredientes', permitirRol('Admin'), inventario.listar);
 router.post('/ingredientes', permitirRol('Admin'), inventario.crear);
 router.patch('/ingredientes/:id', permitirRol('Admin'), inventario.editar);
