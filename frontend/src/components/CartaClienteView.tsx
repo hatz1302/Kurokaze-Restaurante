@@ -37,7 +37,7 @@ function Destacados({productos,abrir}:{productos:Producto[];abrir:(id:string)=>v
  </section>;
 }
 
-type Linea = {productoId:string; cantidad:number; nota:string; nombre?:string};
+type Linea = {productoId:string; cantidad:number; nota:string; nombre?:string; precioInicial?:number};
 const DURACION_CARRITO=4*60*60*1000;
 function claveCarrito(qrId:string|undefined){return 'kurokaze:carrito:v1:'+encodeURIComponent(qrId||'');}
 function recuperarCarrito(qrId:string|undefined):Linea[]{
@@ -57,7 +57,7 @@ function recuperarCarrito(qrId:string|undefined):Linea[]{
    totales.set(id,total);
    const anterior=lineas.find(x=>x.productoId===id&&x.nota===nota);
    if(anterior)anterior.cantidad+=l.cantidad;
-   else lineas.push({productoId:id,cantidad:l.cantidad,nota,nombre:typeof l.nombre==='string'?l.nombre.slice(0,250):undefined});
+   else lineas.push({productoId:id,cantidad:l.cantidad,nota,nombre:typeof l.nombre==='string'?l.nombre.slice(0,250):undefined,precioInicial:typeof l.precioInicial==='number'&&Number.isFinite(l.precioInicial)&&l.precioInicial>=0?l.precioInicial:undefined});
   }
   return lineas;
  }catch{return [];}
@@ -135,7 +135,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   setCarrito(prev=>{
    if(prev.filter(l=>l.productoId===p.id).reduce((s,l)=>s+l.cantidad,0)+n>limite(p))return prev;
    const i=prev.findIndex(l=>l.productoId===p.id&&l.nota===limpia);
-   return i<0?[...prev,{productoId:p.id,cantidad:n,nota:limpia,nombre:p.nombre}]:prev.map((l,j)=>j===i?{...l,cantidad:l.cantidad+n,nombre:p.nombre}:l);
+   return i<0?[...prev,{productoId:p.id,cantidad:n,nota:limpia,nombre:p.nombre,precioInicial:p.precio}]:prev.map((l,j)=>j===i?{...l,cantidad:l.cantidad+n,nombre:p.nombre,precioInicial:l.precioInicial??p.precio}:l);
   });
   setAviso('Agregado a tu orden: '+p.nombre);
   setCantidad(1);setNota('');
@@ -178,11 +178,12 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  {aviso&&<p role="status" className="mb-4 rounded-xl bg-[#e9dfcc] p-3 text-stone-900">{aviso}</p>}
  {verOrden?<section className="bg-white rounded-2xl p-5 sm:p-8"><h1 className="text-2xl font-bold !text-stone-900 !mb-8">Mi orden</h1>
  {!carrito.length&&<p>Tu carrito está vacío.</p>}
- {carrito.map((l,i)=>{const p=productos.find(x=>x.id===l.productoId);return <div key={l.productoId+'|'+l.nota} className="border-b border-stone-200 py-6 grid gap-4 sm:grid-cols-[96px_1fr] text-left">
+ {carrito.map((l,i)=>{const p=productos.find(x=>x.id===l.productoId);const cambioPrecio=p&&l.precioInicial!==undefined&&Math.round(p.precio*100)!==Math.round(l.precioInicial*100);return <div key={l.productoId+'|'+l.nota} className="border-b border-stone-200 py-6 grid gap-4 sm:grid-cols-[96px_1fr] text-left">
  <div className="w-24 rounded-xl overflow-hidden">{p?<Foto key={p.imagenUrl} producto={p}/>:<div className="aspect-[4/3] bg-stone-100 flex items-center justify-center text-xs text-stone-600">No disponible</div>}</div>
  <div className="min-w-0 flex flex-col gap-4"><div className="flex flex-wrap justify-between gap-2"><p className="font-bold break-words">{p?.nombre||l.nombre||'Producto no disponible'}</p><strong>{p?soles(p.precio*l.cantidad):'—'}</strong></div>
  <div className="flex flex-wrap items-center gap-3"><button aria-label={'Disminuir '+(p?.nombre||'cantidad')} disabled={l.cantidad<=1} onClick={()=>ajustar(i,-1)} className="!bg-stone-100 !text-stone-900 rounded-lg px-4 py-2">−</button><strong>{l.cantidad}</strong><button aria-label={'Aumentar '+(p?.nombre||'cantidad')} disabled={!!error||!p||acumuladas(l.productoId)>=limite(p)} onClick={()=>ajustar(i,1)} className="!bg-stone-100 !text-stone-900 rounded-lg px-4 py-2">+</button><button onClick={()=>{setCarrito(prev=>prev.filter((_,j)=>j!==i));setEdicion(null);setAviso('Producto eliminado');}} className="!bg-stone-100 !text-red-700 rounded-lg px-3 py-2">Eliminar</button></div>
  {edicion===i?<div className="rounded-xl border border-stone-200 bg-[#f7f1e6] p-4 flex flex-col gap-3"><label className="block text-sm font-medium">Comentario para cocina<textarea maxLength={250} value={notaEdicion} onChange={e=>setNotaEdicion(e.target.value)} className="block w-full !mt-2 rounded-lg border border-stone-300 !bg-white !text-stone-900 p-3" rows={3}/></label><div className="flex flex-wrap gap-2"><button onClick={()=>guardarNota(i)} className="!bg-stone-900 !text-white rounded-lg px-3 py-2">Guardar comentario</button><button onClick={()=>setEdicion(null)} className="!bg-stone-100 !text-stone-900 rounded-lg px-3 py-2">Cancelar</button></div></div>:<div className="rounded-xl border border-stone-200 bg-[#f7f1e6] p-4 flex flex-col items-start gap-2"><p className="text-xs font-semibold uppercase tracking-wide text-stone-600">Comentario para cocina</p><p className="break-words whitespace-pre-wrap text-sm w-full">{l.nota||'Sin comentario'}</p><button onClick={()=>{setEdicion(i);setNotaEdicion(l.nota);}} className="!bg-stone-100 !text-stone-900 rounded-lg px-3 py-2">Editar comentario</button></div>}
+ {cambioPrecio&&p&&l.precioInicial!==undefined&&<div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 flex flex-col gap-2 text-amber-900"><p className="font-semibold">El precio de este producto ha cambiado.</p><p className="text-sm">Antes: <span className="line-through">{soles(l.precioInicial)}</span> · Ahora: <strong>{soles(p.precio)}</strong> por unidad.</p><button type="button" onClick={()=>setCarrito(prev=>prev.map(x=>x.productoId===l.productoId?{...x,precioInicial:p.precio}:x))} className="self-start !bg-amber-100 !text-amber-900 rounded-lg px-3 py-2 text-sm">Entendido</button></div>}
  {(!p?.disponible||acumuladas(l.productoId)>limite(p))&&<p role="status" className="text-red-700">{!p?.disponible?'Producto no disponible actualmente. Puedes eliminarlo de tu carrito.':'Cantidad no disponible. Reduce las unidades o elimina el producto.'}</p>}
  </div></div>})}
  <div className="pt-6 flex flex-col gap-5 items-stretch sm:items-end">{carrito.length>0&&<button onClick={()=>{if(window.confirm('¿Vaciar todo el carrito?')){setCarrito([]);setEdicion(null);setAviso('Carrito vacío');}}} className="!bg-stone-100 !text-red-700 rounded-lg px-4 py-2">Vaciar carrito</button>}
