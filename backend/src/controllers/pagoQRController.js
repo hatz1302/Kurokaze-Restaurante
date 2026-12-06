@@ -157,6 +157,8 @@ async function cerrar(req,res){
       const ancla=orden.atencionQR||orden._id;
       const principal=await Orden.findById(ancla).session(session);
       if(!principal || (principal.origen!=='QR' && !['PAGADO','CANCELADO'].includes(principal.estado)))throw Object.assign(Error('Existe una cuenta tradicional pendiente'),{status:409});
+      const saldoPendiente=await Orden.exists({atencionQR:ancla,origen:'TRADICIONAL',estado:{$nin:['PAGADO','CANCELADO']}}).session(session);
+      if(saldoPendiente)throw Object.assign(Error('Existe una cuenta tradicional pendiente'),{status:409});
       const grupo={origen:'QR',$or:[{atencionQR:ancla},{_id:ancla}]};
       const pendientes=await Orden.countDocuments({origen:'QR',$and:[{$or:grupo.$or},{$or:[{estado:{$ne:'LISTO'}},{entregadoEn:null},{'pagoDigital.verificadoEn':null}]}]}).session(session);
       if(pendientes)throw fallo();
