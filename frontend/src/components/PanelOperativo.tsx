@@ -270,6 +270,9 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
       ) || null
     : null;
 
+  const pedidosQR = ordenActivaMesa?.origen === 'QR' ? ordenes.filter(o => o.origen === 'QR' && !o.cerradoEn && o.estado !== 'CANCELADO' && (o.atencionQR || o._id) === (ordenActivaMesa.atencionQR || ordenActivaMesa._id)) : [];
+  const puedeCerrarQR = pedidosQR.length > 0 && pedidosQR.every(o => o.estado === 'LISTO' && !!o.entregadoEn);
+
   const mesasFiltradas =
     pisoActivo === 'TODOS' ? mesas : mesas.filter((m) => m.piso === pisoActivo);
 
@@ -761,10 +764,18 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                 )}
 
                 {ordenActivaMesa.origen === 'QR' && (
-                  <div className="rounded-xl border border-emerald-400/30 p-3 space-y-2">
-                    <p className="text-xs text-emerald-300">{ordenActivaMesa.entregadoEn ? 'Entregado · Mesa ocupada' : ordenActivaMesa.estado === 'LISTO' ? 'Listo para entregar' : 'En preparación'}</p>
-                    {ordenActivaMesa.estado === 'LISTO' && !ordenActivaMesa.entregadoEn && <button className="w-full rounded-xl bg-emerald-500 text-neutral-950 py-2" onClick={() => void gestionarQR(ordenActivaMesa._id,'entregar')}>Confirmar entrega</button>}
-                    {ordenActivaMesa.entregadoEn && <button className="w-full rounded-xl bg-amber-500 text-neutral-950 py-2" onClick={() => void gestionarQR(ordenActivaMesa._id,'cerrar')}>Liberar mesa</button>}
+                  <div className="rounded-xl border border-emerald-400/30 p-3 space-y-3">
+                    <h4 className="font-semibold text-sm">Pedidos de esta atención ({pedidosQR.length})</h4>
+                    {pedidosQR.map(o => <div key={o._id} className="rounded-lg bg-neutral-900 p-3 space-y-2">
+                      <div className="flex justify-between gap-2 text-xs"><span>{o.codigo}</span><span className="text-emerald-300">{money(o.total)} · Pagado</span></div>
+                      <p className="text-xs text-amber-300">{o.entregadoEn ? 'Entregado' : o.estado === 'LISTO' ? 'Listo para entregar' : 'En preparación'}</p>
+                      {o.items.map(i=><div key={i.productoId+'|'+(i.nota||'')} className="text-xs">{i.cantidad}x {i.nombre}{i.nota && <p className="text-amber-300">Nota: {i.nota}</p>}</div>)}
+                      {o.estado === 'LISTO' && !o.entregadoEn && <button className="w-full rounded-xl bg-emerald-500 text-neutral-950 py-2" onClick={()=>void gestionarQR(o._id,'entregar')}>Confirmar entrega</button>}
+                    </div>)}
+                    <p className="text-sm font-semibold">Total digital: {money(pedidosQR.reduce((s,o)=>s+o.total,0))}</p>
+                    <p className="text-xs text-emerald-300">Saldo digital: {money(0)}</p>
+                    <button disabled={!puedeCerrarQR} className="w-full rounded-xl bg-amber-500 text-neutral-950 py-2 disabled:opacity-40" onClick={()=>void gestionarQR(ordenActivaMesa._id,'cerrar')}>Liberar mesa</button>
+                    {!puedeCerrarQR && <p className="text-xs text-neutral-400">Entrega todos los pedidos antes de liberar la mesa.</p>}
                   </div>
                 )}
                 <button
