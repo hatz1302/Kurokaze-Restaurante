@@ -231,6 +231,7 @@ const pedirCuentaOrden = async (req, res) => {
       return res.status(404).json({ message: 'Orden no encontrada' });
     }
 
+    if (orden.origen === 'QR') return res.status(409).json({message:'El pedido digital no admite cobro tradicional'});
     if (!orden.items || orden.items.length === 0) {
       return res.status(400).json({ message: 'No se puede pedir cuenta de una orden vacía' });
     }
@@ -266,6 +267,7 @@ const procesarPago = async (req, res) => {
       return res.status(404).json({ message: 'Orden no encontrada' });
     }
 
+    if (orden.origen === 'QR') return res.status(409).json({message:'El pedido digital no admite cobro tradicional'});
     if (orden.estado !== 'POR_COBRAR') return res.status(409).json({message:'La orden debe estar pendiente de cobro'});
     let recibidoNum = null;
     let vueltoNum = null;
@@ -334,6 +336,7 @@ const cancelarOrden = async (req,res) => {
       const orden=await Orden.findById(req.params.id).select('+stockConfirmado').session(session);
       const fallo=(message,status=409)=>Object.assign(Error(message),{status});
       if(!orden)throw fallo('Orden no encontrada',404);
+      if(orden.origen==='QR')throw fallo('Los pedidos digitales requieren un flujo de reembolso específico');
       if(orden.estado==='CANCELADO')return {id:orden._id,mesa:null,nueva:false};
       if(!['CREADO','EN_COCINA','LISTO','POR_COBRAR'].includes(orden.estado))throw fallo('No se puede cancelar esta orden');
       const enviada=orden.estado!=='CREADO';
