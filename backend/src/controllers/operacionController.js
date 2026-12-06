@@ -307,7 +307,7 @@ const procesarPago = async (req, res) => {
     if (!cobro.modifiedCount) return res.status(409).json({message:'La orden ya cambió de estado'});
 
     let mesaActualizada = null;
-    if (liberarMesa) {
+    if (liberarMesa && !(await Orden.exists({atencionQR:orden._id,origen:'QR',cerradoEn:null}))) {
       mesaActualizada = await Mesa.findOneAndUpdate(
         { codigo: orden.mesaCodigo, ordenActiva: orden._id },
         { estado: 'Libre', ordenActiva: null },
@@ -347,7 +347,8 @@ const cancelarOrden = async (req,res) => {
       orden.estado='CANCELADO';
       orden.cancelacion={motivo:enviada?motivo.trim():'Cancelación de borrador',devuelveStock:devuelveStock===true,responsable:req.usuario.id,fecha:new Date()};
       await orden.save({session});
-      const mesa=await Mesa.findOneAndUpdate({codigo:orden.mesaCodigo,ordenActiva:orden._id},{$set:{estado:'Libre',ordenActiva:null}},{session,returnDocument:'after'});
+      const tieneQR=await Orden.exists({atencionQR:orden._id,origen:'QR',cerradoEn:null}).session(session);
+      const mesa=tieneQR?null:await Mesa.findOneAndUpdate({codigo:orden.mesaCodigo,ordenActiva:orden._id},{$set:{estado:'Libre',ordenActiva:null}},{session,returnDocument:'after'});
       return {id:orden._id,mesa,nueva:true};
     });
     const orden=await Orden.findById(resultado.id);
