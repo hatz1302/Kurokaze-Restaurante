@@ -48,4 +48,24 @@ async function iniciar(req,res){
     }
   }catch{return res.status(500).json({message:'No se pudo iniciar el checkout'});}
 }
-module.exports={iniciar};
+// Los resultados fallidos no crean órdenes ni modifican inventario.
+async function finalizarFallido(req,res){
+  res.set('Cache-Control','no-store');
+  if(process.env.NODE_ENV!=='development'||process.env.PAGOS_SIMULADOS!=='true')return res.status(503).json({message:'Checkout de prueba deshabilitado'});
+  const {qrId}=req.params;
+  const {clave,resultado}=req.body||{};
+  if(typeof clave!=='string'||!/^[a-zA-Z0-9_-]{32,80}$/.test(clave)||!['RECHAZADO','VENCIDO'].includes(resultado))return res.status(400).json({message:'Datos inválidos'});
+  try{
+    const mesa=await Mesa.findOne({qrId,activo:{$ne:false}}).select('_id');
+    if(!mesa)return res.status(404).json({message:'Mesa no disponible'});
+    const filtro={mesa:mesa._id,clave};
+    const p=await Intento.findOne(filtro);
+    if(!p)return res.status(404).json({message:'Intento no encontrado'});
+    if(p.estado!=='PENDIENTE')return res.json(resumen(p));
+    const estado=p.venceEn<=new Date()?'VENCIDO':resultado;
+    const pago=require('../services/pagoSimuladoService').simularPago({montoCentimos:p.totalCentimos,resultado:estado});
+    const actualizado=await Intento.findOneAndUpdate({...filtro,estado:'PENDIENTE'},{$set:{estado,referenciaPago:pago.referencia}},{returnDocument:'after'});
+    return res.json(resumen(actualizado||await Intento.findOne(filtro)));
+  }catch{return res.status(500).json({message:'No se pudo finalizar el intento'});}
+}
+module.exports={iniciar,finalizarFallido};
