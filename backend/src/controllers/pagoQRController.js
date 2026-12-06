@@ -88,7 +88,12 @@ async function confirmar(req,res){
       if(!p)throw fallo('Intento no encontrado',404);
       if(p.estado!=='PENDIENTE')return {p};
       if(p.venceEn<=new Date()){p.estado='VENCIDO';await p.save({session});return {p};}
-      if(mesa.estado!=='Libre'||mesa.ordenActiva||p.ordenObservada)throw fallo('Mesa ocupada; pedidos adicionales aún no habilitados');
+      const ancla=mesa.ordenActiva;
+      if(String(ancla||'')!==String(p.ordenObservada||''))throw fallo('La atención cambió; inicia un nuevo pago');
+      if(ancla){
+        const principal=await Orden.findById(ancla).session(session);
+        if(mesa.estado!=='Ocupada'||principal?.origen!=='QR'||principal.cerradoEn||!['EN_COCINA','LISTO'].includes(principal.estado))throw fallo('La atención no admite pedidos QR adicionales');
+      }else if(mesa.estado!=='Libre')throw fallo('Mesa no disponible');
       const items=p.items.map(i=>({productoId:i.productoId,nombre:i.nombre,cantidad:i.cantidad,precioUnitario:i.precioCentimos/100,nota:i.nota}));
       for(const i of items){
         const prod=await Producto.findById(i.productoId).session(session);
@@ -96,6 +101,7 @@ async function confirmar(req,res){
         if(!['Unidades','Receta','Mixto'].includes(prod.modoStock))throw fallo('Modo de stock no compatible');
       }
       const orden=new Orden({codigo:'QR-'+p.id,mesaCodigo:mesa.codigo,origen:'QR',items,total:p.totalCentimos/100,estado:'EN_COCINA'});
+      orden.atencionQR=ancla||orden._id;
       // Actor técnico explícito, configurado por administración; nunca elegido por el cliente.
       const responsable=process.env.QR_RESPONSABLE_ID;
       if(!/^[a-f0-9]{24}$/i.test(responsable||''))throw fallo('Falta configurar responsable técnico QR',503);
@@ -106,7 +112,7 @@ async function confirmar(req,res){
       orden.stockConfirmado={...registro,confirmadoEn:new Date()};
       orden.pagoDigital={referencia:pago.referencia,montoCentimos:p.totalCentimos,esPrueba:true,verificadoEn:new Date()};
       await orden.save({session});
-      const m=await Mesa.findOneAndUpdate({_id:mesa._id,estado:'Libre',ordenActiva:null,activo:{$ne:false}},{$set:{estado:'Ocupada',ordenActiva:orden._id}},{session,returnDocument:'after'});
+      const m=await Mesa.findOneAndUpdate({_id:mesa._id,estado:mesa.estado,ordenActiva:ancla||null,activo:{$ne:false}},{$set:{estado:'Ocupada',ordenActiva:ancla||orden._id},$currentDate:{updatedAt:true}},{session,returnDocument:'after'});
       if(!m)throw fallo('Mesa modificada');
       p.estado='CONFIRMADO';p.referenciaPago=pago.referencia;p.ordenConfirmada=orden._id;
       await p.save({session});
@@ -148,12 +154,17 @@ async function cerrar(req,res){
       if(!orden)throw fallo();
       if(orden.cerradoEn)return {orden};
       if(orden.estado!=='LISTO'||!orden.entregadoEn||!orden.pagoDigital?.verificadoEn)throw fallo();
-      const mesa=await Mesa.findOneAndUpdate({codigo:orden.mesaCodigo,ordenActiva:orden._id,estado:'Ocupada'},{$set:{estado:'Libre',ordenActiva:null}},{session,returnDocument:'after'});
+      const ancla=orden.atencionQR||orden._id;
+      const grupo={origen:'QR',$or:[{atencionQR:ancla},{_id:ancla}]};
+      const pendientes=await Orden.countDocuments({origen:'QR',$and:[{$or:grupo.$or},{$or:[{estado:{$ne:'LISTO'}},{entregadoEn:null},{'pagoDigital.verificadoEn':null}]}]}).session(session);
+      if(pendientes)throw fallo();
+      const mesa=await Mesa.findOneAndUpdate({codigo:orden.mesaCodigo,ordenActiva:ancla,estado:'Ocupada'},{$set:{estado:'Libre',ordenActiva:null}},{session,returnDocument:'after'});
       if(!mesa)throw fallo();
-      orden.cerradoEn=new Date();orden.estado='PAGADO';await orden.save({session});
+      await Orden.updateMany(grupo,{$set:{cerradoEn:new Date(),estado:'PAGADO'}},{session});
+      orden.cerradoEn=new Date();orden.estado='PAGADO';
       return {orden,mesa};
     });
-    if(r.mesa){req.app.get('io')?.emit('mesa:actualizada',r.mesa);req.app.get('io')?.emit('orden:actualizada',r.orden);}
+    if(r.mesa){req.app.get('io')?.emit('mesa:actualizada',r.mesa);for(const o of await Orden.find({origen:'QR',$or:[{atencionQR:r.orden.atencionQR||r.orden._id},{_id:r.orden.atencionQR||r.orden._id}]}))req.app.get('io')?.emit('orden:actualizada',o);}
     res.json(r);
   }catch(e){res.status(e.status||500).json({message:e.status?e.message:'No se pudo cerrar la atención'});}
   finally{if(session)await session.endSession();}
