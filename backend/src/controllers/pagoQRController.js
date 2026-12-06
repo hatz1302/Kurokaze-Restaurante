@@ -124,4 +124,38 @@ async function confirmar(req,res){
   }catch(e){return res.status(e.status||500).json({message:e.status?e.message:'No se pudo verificar el pago; reintenta con la misma clave'});}
   finally{if(session)await session.endSession();}
 }
-module.exports={iniciar,finalizarFallido,confirmar};
+async function entregar(req,res){
+  const Orden=require('../models/Orden');
+  if(!/^[a-f0-9]{24}$/i.test(req.params.id))return res.status(400).json({message:'ID inválido'});
+  try{
+    const filtro={_id:req.params.id,origen:'QR',estado:'LISTO','pagoDigital.verificadoEn':{$ne:null}};
+    const orden=await Orden.findOneAndUpdate({...filtro,entregadoEn:null},{$set:{entregadoEn:new Date(),entregadoPor:req.usuario.id}},{returnDocument:'after'});
+    const existente=orden||await Orden.findOne(filtro);
+    if(!existente?.entregadoEn)return res.status(409).json({message:'Pedido no listo para entregar'});
+    if(orden)req.app.get('io')?.emit('orden:actualizada',orden);
+    res.json(existente);
+  }catch{return res.status(500).json({message:'No se pudo confirmar entrega'});}
+}
+async function cerrar(req,res){
+  const mongoose=require('mongoose'),Orden=require('../models/Orden');
+  if(!/^[a-f0-9]{24}$/i.test(req.params.id)||req.body?.mesaDesocupada!==true)return res.status(400).json({message:'Confirma que los clientes se retiraron'});
+  let session;
+  try{
+    session=await mongoose.startSession();
+    const r=await session.withTransaction(async()=>{
+      const orden=await Orden.findOne({_id:req.params.id,origen:'QR'}).session(session);
+      const fallo=()=>Object.assign(Error('Pedido no entregado o mesa modificada'),{status:409});
+      if(!orden)throw fallo();
+      if(orden.cerradoEn)return {orden};
+      if(orden.estado!=='LISTO'||!orden.entregadoEn||!orden.pagoDigital?.verificadoEn)throw fallo();
+      const mesa=await Mesa.findOneAndUpdate({codigo:orden.mesaCodigo,ordenActiva:orden._id,estado:'Ocupada'},{$set:{estado:'Libre',ordenActiva:null}},{session,returnDocument:'after'});
+      if(!mesa)throw fallo();
+      orden.cerradoEn=new Date();orden.estado='PAGADO';await orden.save({session});
+      return {orden,mesa};
+    });
+    if(r.mesa){req.app.get('io')?.emit('mesa:actualizada',r.mesa);req.app.get('io')?.emit('orden:actualizada',r.orden);}
+    res.json(r);
+  }catch(e){res.status(e.status||500).json({message:e.status?e.message:'No se pudo cerrar la atención'});}
+  finally{if(session)await session.endSession();}
+}
+module.exports={iniciar,finalizarFallido,confirmar,entregar,cerrar};
