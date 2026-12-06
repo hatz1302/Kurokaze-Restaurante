@@ -2,7 +2,7 @@ const { createHash } = require('node:crypto');
 const Mesa = require('../models/Mesa');
 const Producto = require('../models/Producto');
 const Intento = require('../models/IntentoPagoQR');
-const resumen = p => ({id:p.id,estado:p.estado,totalCentimos:p.totalCentimos,venceEn:p.venceEn,esPrueba:p.esPrueba});
+const resumen = p => ({id:p.id,estado:p.estado,totalCentimos:p.totalCentimos,venceEn:p.venceEn,esPrueba:p.esPrueba,ordenId:p.ordenConfirmada});
 async function iniciar(req,res){
   res.set('Cache-Control','no-store');
   if(process.env.NODE_ENV!=='development'||process.env.PAGOS_SIMULADOS!=='true')return res.status(503).json({message:'Checkout de prueba deshabilitado'});
@@ -98,7 +98,7 @@ async function confirmar(req,res){
       for(const i of items){
         const prod=await Producto.findById(i.productoId).session(session);
         if(!prod?.activo||!prod.disponible||Math.round(prod.precio*100)!==Math.round(i.precioUnitario*100))throw fallo('Producto o precio actualizado');
-        if(!['Unidades','Receta','Mixto'].includes(prod.modoStock))throw fallo('Modo de stock no compatible');
+        if(!['SinControl','Unidades','Receta','Mixto'].includes(prod.modoStock))throw fallo('Modo de stock no compatible');
       }
       const orden=new Orden({codigo:'QR-'+p.id,mesaCodigo:mesa.codigo,origen:'QR',items,total:p.totalCentimos/100,estado:'EN_COCINA'});
       orden.atencionQR=ancla||orden._id;
@@ -112,7 +112,7 @@ async function confirmar(req,res){
       orden.stockConfirmado={...registro,confirmadoEn:new Date()};
       orden.pagoDigital={referencia:pago.referencia,montoCentimos:p.totalCentimos,esPrueba:true,verificadoEn:new Date()};
       await orden.save({session});
-      const m=await Mesa.findOneAndUpdate({_id:mesa._id,estado:mesa.estado,ordenActiva:ancla||null,activo:{$ne:false}},{$set:{estado:'Ocupada',ordenActiva:ancla||orden._id},$currentDate:{updatedAt:true}},{session,returnDocument:'after'});
+      const m=await Mesa.findOneAndUpdate({_id:mesa._id,estado:mesa.estado,ordenActiva:ancla||null,activo:{$ne:false}},{$set:{estado:'Ocupada',ordenActiva:ancla||orden._id},$inc:{__v:1}},{session,returnDocument:'after'});
       if(!m)throw fallo('Mesa modificada');
       p.estado='CONFIRMADO';p.referenciaPago=pago.referencia;p.ordenConfirmada=orden._id;
       await p.save({session});
