@@ -264,14 +264,13 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
   if (!token || !usuario) return null;
 
   const mesaSeleccionada = mesas.find((m) => m.codigo === mesaSeleccionadaCodigo) || null;
-  const ordenActivaMesa = mesaSeleccionada
-    ? ordenes.find(
-        (o) => o.mesaCodigo === mesaSeleccionada.codigo && !['PAGADO', 'CANCELADO'].includes(o.estado)
-      ) || null
-    : null;
-
-  const pedidosQR = ordenActivaMesa?.origen === 'QR' ? ordenes.filter(o => o.origen === 'QR' && !o.cerradoEn && o.estado !== 'CANCELADO' && (o.atencionQR || o._id) === (ordenActivaMesa.atencionQR || ordenActivaMesa._id)) : [];
-  const puedeCerrarQR = pedidosQR.length > 0 && pedidosQR.every(o => o.estado === 'LISTO' && !!o.entregadoEn);
+  const anclaMesa = typeof mesaSeleccionada?.ordenActiva === 'string' ? mesaSeleccionada.ordenActiva : mesaSeleccionada?.ordenActiva?._id;
+  const grupoMesa = anclaMesa ? ordenes.filter(o => o._id === anclaMesa || o.atencionQR === anclaMesa) : [];
+  const tradicionales = grupoMesa.filter(o => o.origen !== 'QR' && !['PAGADO','CANCELADO'].includes(o.estado));
+  const pedidosQR = grupoMesa.filter(o => o.origen === 'QR' && !o.cerradoEn && o.estado !== 'CANCELADO');
+  const ordenActivaMesa = tradicionales[0] || pedidosQR[0] || null;
+  const saldoTradicional = tradicionales.reduce((s,o)=>s+o.total,0);
+  const puedeCerrarQR = pedidosQR.length > 0 && tradicionales.length === 0 && pedidosQR.every(o => o.estado === 'LISTO' && !!o.entregadoEn);
 
   const mesasFiltradas =
     pisoActivo === 'TODOS' ? mesas : mesas.filter((m) => m.piso === pisoActivo);
@@ -280,18 +279,18 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
 
   const seleccionarMesa = (mesa: Mesa) => {
     if (!['Mozo', 'Admin'].includes(usuario.rol) || abriendo) return;
-    if (mesa.estado === 'Ocupada' || mesa.ordenActiva) { void abrirMesaYOrden(mesa.codigo); return; }
+    if (mesa.estado === 'Ocupada' || mesa.ordenActiva) { setMesaSeleccionadaCodigo(mesa.codigo); return; }
     setComensales(1); setErrorApertura(''); setMesaPendiente(mesa);
   };
 
-  const abrirMesaYOrden = async (mesaCodigo: string, cantidad?: number) => {
+  const abrirMesaYOrden = async (mesaCodigo: string, cantidad?: number, agregarTradicional = false) => {
     if (!['Mozo', 'Admin'].includes(usuario.rol) || abriendo) return;
     setAbriendo(true); setErrorApertura('');
     try {
       const res = await fetch(`${API_URL}/ordenes`, {
         method: 'POST',
         headers: authHeaders,
-        body: JSON.stringify({ mesaCodigo, comensales: cantidad }),
+        body: JSON.stringify({ mesaCodigo, comensales: cantidad, agregarTradicional }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -706,7 +705,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                             <p className="text-neutral-400">{money(prod.precio)}</p>
                           </div>
                           <button
-                            disabled={agotado || ordenActivaMesa.origen === 'QR'}
+                            disabled={agotado || ordenActivaMesa.origen === 'QR' || ordenActivaMesa.estado !== 'CREADO'}
                             onClick={() => modificarCantidad(ordenActivaMesa, prod._id, 1)}
                             className="p-1.5 rounded-lg bg-amber-500 disabled:bg-neutral-700 text-neutral-950 hover:bg-amber-400 cursor-pointer"
                           >
@@ -734,7 +733,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                         <div className="flex items-center gap-2">
                           <span>{money(it.cantidad * it.precioUnitario)}</span>
                           <button
-                            disabled={ordenActivaMesa.origen === 'QR'}
+                            disabled={ordenActivaMesa.origen === 'QR' || ordenActivaMesa.estado !== 'CREADO'}
                             onClick={() => modificarCantidad(ordenActivaMesa, it.productoId, -1)}
                             className="p-1 rounded bg-white/10 hover:bg-white/20 cursor-pointer"
                           >
@@ -763,7 +762,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                   </div>
                 )}
 
-                {ordenActivaMesa.origen === 'QR' && (
+                {pedidosQR.length > 0 && (
                   <div className="rounded-xl border border-emerald-400/30 p-3 space-y-3">
                     <h4 className="font-semibold text-sm">Pedidos de esta atención ({pedidosQR.length})</h4>
                     {pedidosQR.map(o => <div key={o._id} className="rounded-lg bg-neutral-900 p-3 space-y-2">
@@ -774,8 +773,10 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                     </div>)}
                     <p className="text-sm font-semibold">Total digital: {money(pedidosQR.reduce((s,o)=>s+o.total,0))}</p>
                     <p className="text-xs text-emerald-300">Saldo digital: {money(0)}</p>
-                    <button disabled={!puedeCerrarQR} className="w-full rounded-xl bg-amber-500 text-neutral-950 py-2 disabled:opacity-40" onClick={()=>void gestionarQR(ordenActivaMesa._id,'cerrar')}>Liberar mesa</button>
-                    {!puedeCerrarQR && <p className="text-xs text-neutral-400">Entrega todos los pedidos antes de liberar la mesa.</p>}
+                    <p className="text-sm text-amber-300">Saldo tradicional: {money(saldoTradicional)}</p>
+                    {tradicionales.length === 0 && ordenActivaMesa.origen === 'QR' && grupoMesa.some(o=>o._id===anclaMesa && o.origen==='QR') && <button disabled={abriendo} className="w-full rounded-xl bg-white/10 py-2" onClick={()=>void abrirMesaYOrden(mesaSeleccionada.codigo,undefined,true)}>Agregar consumo tradicional</button>}
+                    <button disabled={!puedeCerrarQR} className="w-full rounded-xl bg-amber-500 text-neutral-950 py-2 disabled:opacity-40" onClick={()=>void gestionarQR(pedidosQR[0]._id,'cerrar')}>Liberar mesa</button>
+                    {!puedeCerrarQR && <p className="text-xs text-neutral-400">Entrega todos los pedidos y liquida el saldo tradicional antes de liberar la mesa.</p>}
                   </div>
                 )}
                 <button
