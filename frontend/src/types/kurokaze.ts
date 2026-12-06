@@ -47,6 +47,7 @@ export interface Orden {
   estado: EstadoOrden;
   total: number;
   pago?: PagoInfo;
+  atencionQR?: string;
   origen?: 'TRADICIONAL' | 'QR';
   pagoDigital?: { referencia?: string; montoCentimos?: number; esPrueba?: boolean; verificadoEn?: string };
   entregadoEn?: string | null;
