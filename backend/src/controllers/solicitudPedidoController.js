@@ -7,7 +7,7 @@ const Ingrediente = require('../models/Ingrediente');
 const Solicitud = require('../models/SolicitudPedido');
 
 const estados = ['CREADO','EN_COCINA','LISTO'];
-const resumen = s => ({id:s.id,estado:s.estado,total:s.total,createdAt:s.createdAt});
+const resumen = s => ({id:s.id,estado:s.estado,estadoPago:s.estadoPago||'PENDIENTE',total:s.total,createdAt:s.createdAt});
 async function crear(req,res){
   res.set('Cache-Control','no-store');
   const {qrId}=req.params;
@@ -78,7 +78,7 @@ async function listar(req,res){
   try{
     const mesas=await Mesa.find({activo:{$ne:false},estado:'Ocupada',ordenActiva:{$ne:null}}).select('ordenActiva').lean();
     const ordenes=await Orden.find({_id:{$in:mesas.map(m=>m.ordenActiva)},estado:{$in:estados}}).select('_id').lean();
-    const solicitudes=await Solicitud.find({orden:{$in:ordenes.map(o=>o._id)},estado:'PENDIENTE'}).select('-clave -huella').populate('mesa','codigo piso').sort({createdAt:1}).lean();
+    const solicitudes=await Solicitud.find({orden:{$in:ordenes.map(o=>o._id)},estado:'PENDIENTE',estadoPago:'VERIFICADO'}).select('-clave -huella').populate('mesa','codigo piso').sort({createdAt:1}).lean();
     res.json(solicitudes);
   }catch(e){res.status(500).json({message:'No se pudieron consultar las solicitudes'});}
 }
