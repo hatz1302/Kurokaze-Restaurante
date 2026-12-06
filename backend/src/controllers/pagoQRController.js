@@ -68,4 +68,60 @@ async function finalizarFallido(req,res){
     return res.json(resumen(actualizado||await Intento.findOne(filtro)));
   }catch{return res.status(500).json({message:'No se pudo finalizar el intento'});}
 }
-module.exports={iniciar,finalizarFallido};
+async function confirmar(req,res){
+  res.set('Cache-Control','no-store');
+  if(process.env.NODE_ENV!=='development'||process.env.PAGOS_SIMULADOS!=='true')return res.status(503).json({message:'Checkout de prueba deshabilitado'});
+  const {qrId}=req.params;
+  const {clave}=req.body||{};
+  if(typeof clave!=='string'||!/^[a-zA-Z0-9_-]{32,80}$/.test(clave))return res.status(400).json({message:'Clave inválida'});
+  const mongoose=require('mongoose');
+  const Orden=require('../models/Orden');
+  const {descontarStock}=require('../services/stockService');
+  const fallo=(message,status=409)=>Object.assign(new Error(message),{status});
+  let session;
+  try{
+    session=await mongoose.startSession();
+    const r=await session.withTransaction(async()=>{
+      const mesa=await Mesa.findOne({qrId,activo:{$ne:false}}).session(session);
+      if(!mesa)throw fallo('Mesa no disponible',404);
+      const p=await Intento.findOne({mesa:mesa._id,clave}).session(session);
+      if(!p)throw fallo('Intento no encontrado',404);
+      if(p.estado!=='PENDIENTE')return {p};
+      if(p.venceEn<=new Date()){p.estado='VENCIDO';await p.save({session});return {p};}
+      if(mesa.estado!=='Libre'||mesa.ordenActiva||p.ordenObservada)throw fallo('Mesa ocupada; pedidos adicionales aún no habilitados');
+      const items=p.items.map(i=>({productoId:i.productoId,nombre:i.nombre,cantidad:i.cantidad,precioUnitario:i.precioCentimos/100,nota:i.nota}));
+      for(const i of items){
+        const prod=await Producto.findById(i.productoId).session(session);
+        if(!prod?.activo||!prod.disponible||Math.round(prod.precio*100)!==Math.round(i.precioUnitario*100))throw fallo('Producto o precio actualizado');
+        if(!['Unidades','Receta','Mixto'].includes(prod.modoStock))throw fallo('Modo de stock no compatible');
+      }
+      const orden=new Orden({codigo:'QR-'+p.id,mesaCodigo:mesa.codigo,origen:'QR',items,total:p.totalCentimos/100,estado:'EN_COCINA'});
+      // Actor técnico explícito, configurado por administración; nunca elegido por el cliente.
+      const responsable=process.env.QR_RESPONSABLE_ID;
+      if(!/^[a-f0-9]{24}$/i.test(responsable||''))throw fallo('Falta configurar responsable técnico QR',503);
+      const usuario=await require('../models/Usuario').findById(responsable).session(session);
+      if(!usuario||usuario.activo===false||usuario.rol!=='Admin')throw fallo('Responsable técnico QR inválido',503);
+      const registro=await descontarStock({items,ordenId:orden._id,responsable,claveOperacion:orden.id,session});
+      const pago=require('../services/pagoSimuladoService').simularPago({montoCentimos:p.totalCentimos});
+      orden.stockConfirmado={...registro,confirmadoEn:new Date()};
+      orden.pagoDigital={referencia:pago.referencia,montoCentimos:p.totalCentimos,esPrueba:true,verificadoEn:new Date()};
+      await orden.save({session});
+      const m=await Mesa.findOneAndUpdate({_id:mesa._id,estado:'Libre',ordenActiva:null,activo:{$ne:false}},{$set:{estado:'Ocupada',ordenActiva:orden._id}},{session,returnDocument:'after'});
+      if(!m)throw fallo('Mesa modificada');
+      p.estado='CONFIRMADO';p.referenciaPago=pago.referencia;p.ordenConfirmada=orden._id;
+      await p.save({session});
+      return {p,ordenId:orden._id,mesa:m};
+    });
+    if(r.ordenId){
+      const orden=await Orden.findById(r.ordenId);
+      const io=req.app.get('io');
+      io?.emit('mesa:actualizada',r.mesa);
+      io?.emit('orden:cocina',orden);
+      io?.emit('orden:actualizada',orden);
+      io?.emit('stock:actualizado');
+    }
+    return res.json({...resumen(r.p),ordenId:r.p.ordenConfirmada});
+  }catch(e){return res.status(e.status||500).json({message:e.status?e.message:'No se pudo verificar el pago; reintenta con la misma clave'});}
+  finally{if(session)await session.endSession();}
+}
+module.exports={iniciar,finalizarFallido,confirmar};
