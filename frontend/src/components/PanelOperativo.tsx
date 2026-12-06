@@ -251,7 +251,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
   const ordenesPorCobrar = useMemo(
     () =>
       ordenes.filter(
-        (o) => ['POR_COBRAR', 'LISTO', 'EN_COCINA', 'CREADO'].includes(o.estado) && o.items.length > 0
+        (o) => o.origen !== 'QR' && ['POR_COBRAR', 'LISTO', 'EN_COCINA', 'CREADO'].includes(o.estado) && o.items.length > 0
       ),
     [ordenes]
   );
@@ -627,6 +627,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                       Mesa {mesaSeleccionada.codigo} · {ordenActivaMesa.codigo}
                     </h3>
                     <span className="text-xs text-amber-300">Estado: {ordenActivaMesa.estado}</span>
+                    {ordenActivaMesa.origen === 'QR' && <p className="text-xs text-emerald-300">QR · Pago de prueba confirmado · Sin saldo pendiente</p>}
                     <p className="text-xs text-neutral-300">Comensales: {ordenActivaMesa.comensales ?? "Sin registrar"}</p>
                   </div>
                   <span className="font-bold text-base text-amber-400">
@@ -687,7 +688,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                             <p className="text-neutral-400">{money(prod.precio)}</p>
                           </div>
                           <button
-                            disabled={agotado}
+                            disabled={agotado || ordenActivaMesa.origen === 'QR'}
                             onClick={() => modificarCantidad(ordenActivaMesa, prod._id, 1)}
                             className="p-1.5 rounded-lg bg-amber-500 disabled:bg-neutral-700 text-neutral-950 hover:bg-amber-400 cursor-pointer"
                           >
@@ -706,15 +707,16 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                   ) : (
                     ordenActivaMesa.items.map((it) => (
                       <div
-                        key={it.productoId}
+                        key={it.productoId+'|'+(it.nota||'')}
                         className="flex items-center justify-between text-xs bg-white/[0.03] rounded-xl px-3 py-2"
                       >
                         <span>
-                          {it.cantidad}x {it.nombre}
+                          {it.cantidad}x {it.nombre}{it.nota && <small className="block text-amber-300">Nota: {it.nota}</small>}
                         </span>
                         <div className="flex items-center gap-2">
                           <span>{money(it.cantidad * it.precioUnitario)}</span>
                           <button
+                            disabled={ordenActivaMesa.origen === 'QR'}
                             onClick={() => modificarCantidad(ordenActivaMesa, it.productoId, -1)}
                             className="p-1 rounded bg-white/10 hover:bg-white/20 cursor-pointer"
                           >
@@ -726,7 +728,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                   )}
                 </div>
 
-                {ordenActivaMesa.items.length > 0 && (
+                {ordenActivaMesa.origen !== 'QR' && ordenActivaMesa.items.length > 0 && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button
                       onClick={() => enviarOrdenACocina(ordenActivaMesa._id)}
@@ -744,6 +746,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                 )}
 
                 <button
+                  disabled={ordenActivaMesa.origen === 'QR'}
                   onClick={() => cancelarYLiberarMesa(ordenActivaMesa._id)}
                   className="w-full py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 border border-white/15 hover:border-rose-400/40 text-xs text-rose-200 transition cursor-pointer"
                 >
@@ -772,12 +775,12 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                     >
                       <div className="flex justify-between font-semibold">
                         <span>Mesa {ord.mesaCodigo}</span>
-                        <span>{ord.codigo}</span>
+                        <span>{ord.codigo}{ord.origen === 'QR' ? ' · QR' : ''}</span>
                       </div>
                       <ul className="space-y-1 text-neutral-200">
                         {ord.items.map((i) => (
-                          <li key={i.productoId}>
-                            - {i.cantidad}x {i.nombre}
+                          <li key={i.productoId+'|'+(i.nota||'')}>
+                            - {i.cantidad}x {i.nombre}{i.nota && <small className="block text-amber-300">Nota: {i.nota}</small>}
                           </li>
                         ))}
                       </ul>
