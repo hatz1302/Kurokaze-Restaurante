@@ -353,6 +353,21 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
     }
   };
 
+  const gestionarQR = async (ordenId: string, accion: 'entregar' | 'cerrar') => {
+    if (accion === 'cerrar' && !window.confirm('¿Los clientes ya se retiraron y la mesa está desocupada?')) return;
+    try {
+      const res = await fetch(`${API_URL}/ordenes/${ordenId}/qr/${accion}`, {
+        method: 'PATCH', headers: authHeaders,
+        body: JSON.stringify(accion === 'cerrar' ? { mesaDesocupada: true } : {}),
+      });
+      const data = await res.json();
+      if (!res.ok) { mostrarAviso(data.message || 'No se pudo actualizar la atención'); return; }
+      if (accion === 'cerrar') setMesaSeleccionadaCodigo(null);
+      mostrarAviso(accion === 'cerrar' ? 'Mesa liberada' : 'Entrega confirmada');
+      await cargarTodo(token);
+    } catch { mostrarAviso('Error de conexión; actualiza y vuelve a intentar'); }
+  };
+
   const pedirCuenta = async (ordenId: string) => {
     try {
       const res = await fetch(`${API_URL}/ordenes/${ordenId}/pedir-cuenta`, {
@@ -494,7 +509,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
   const mostrarCaja = vista === 'caja' || vista === 'admin';
 
   const totalVendidoHoy = ordenes
-    .filter((o) => o.estado === 'PAGADO')
+    .filter((o) => o.estado === 'PAGADO' && o.origen !== 'QR')
     .reduce((acc, o) => acc + o.total, 0);
 
   const efectivoNum = Number(montoRecibido);
@@ -745,6 +760,13 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                   </div>
                 )}
 
+                {ordenActivaMesa.origen === 'QR' && (
+                  <div className="rounded-xl border border-emerald-400/30 p-3 space-y-2">
+                    <p className="text-xs text-emerald-300">{ordenActivaMesa.entregadoEn ? 'Entregado · Mesa ocupada' : ordenActivaMesa.estado === 'LISTO' ? 'Listo para entregar' : 'En preparación'}</p>
+                    {ordenActivaMesa.estado === 'LISTO' && !ordenActivaMesa.entregadoEn && <button className="w-full rounded-xl bg-emerald-500 text-neutral-950 py-2" onClick={() => void gestionarQR(ordenActivaMesa._id,'entregar')}>Confirmar entrega</button>}
+                    {ordenActivaMesa.entregadoEn && <button className="w-full rounded-xl bg-amber-500 text-neutral-950 py-2" onClick={() => void gestionarQR(ordenActivaMesa._id,'cerrar')}>Liberar mesa</button>}
+                  </div>
+                )}
                 <button
                   disabled={ordenActivaMesa.origen === 'QR'}
                   onClick={() => cancelarYLiberarMesa(ordenActivaMesa._id)}
@@ -1009,7 +1031,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
           {mostrarCaja && (() => {
             const hoy = new Date().toLocaleDateString('es-PE');
             const ventasHoy = ordenes.filter((o) => {
-              if (o.estado !== 'PAGADO') return false;
+              if (o.estado !== 'PAGADO' || o.origen === 'QR') return false;
               const fechaOrd = new Date(o.pago?.pagadoEn || o.createdAt || Date.now()).toLocaleDateString('es-PE');
               return fechaOrd === hoy;
             });
@@ -1026,6 +1048,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
               totalesPorMetodo[m] = (totalesPorMetodo[m] || 0) + v.total;
             });
 
+            const pruebasQR = ordenes.filter(o => o.origen === 'QR' && o.pagoDigital?.esPrueba && o.pagoDigital.verificadoEn && new Date(o.pagoDigital.verificadoEn).toLocaleDateString('es-PE') === hoy);
             const totalDia = ventasHoy.reduce((acc, v) => acc + v.total, 0);
 
             return (
@@ -1052,6 +1075,11 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                   ))}
                 </div>
 
+                <div className="rounded-xl border border-amber-400/30 p-3 space-y-2">
+                  <p className="font-semibold text-xs text-amber-300">Pagos QR de prueba ({pruebasQR.length}) · No incluidos en ventas</p>
+                  <p className="text-xs">Total simulado: {money(pruebasQR.reduce((s,o)=>s+(o.pagoDigital?.montoCentimos||0)/100,0))}</p>
+                  {pruebasQR.map(o=><div key={o._id} className="text-xs border-t border-white/10 pt-2">Mesa {o.mesaCodigo} · {money(o.total)} · {o.cerradoEn?'Cerrado':o.entregadoEn?'Entregado':o.estado} <span className="block text-neutral-400 break-all">{o.pagoDigital?.referencia}</span></div>)}
+                </div>
                 {ventasHoy.length === 0 ? (
                   <p className="text-xs text-neutral-400">Aún no hay ventas cobradas hoy.</p>
                 ) : (
