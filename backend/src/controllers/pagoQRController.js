@@ -92,7 +92,7 @@ async function confirmar(req,res){
       if(String(ancla||'')!==String(p.ordenObservada||''))throw fallo('La atención cambió; inicia un nuevo pago');
       if(ancla){
         const principal=await Orden.findById(ancla).session(session);
-        if(mesa.estado!=='Ocupada'||principal?.origen!=='QR'||principal.cerradoEn||!['EN_COCINA','LISTO'].includes(principal.estado))throw fallo('La atención no admite pedidos QR adicionales');
+        if(mesa.estado!=='Ocupada'||!principal||principal.cerradoEn||!['CREADO','EN_COCINA','LISTO','POR_COBRAR','PAGADO'].includes(principal.estado))throw fallo('La atención no admite pedidos QR adicionales');
       }else if(mesa.estado!=='Libre')throw fallo('Mesa no disponible');
       const items=p.items.map(i=>({productoId:i.productoId,nombre:i.nombre,cantidad:i.cantidad,precioUnitario:i.precioCentimos/100,nota:i.nota}));
       for(const i of items){
@@ -155,6 +155,8 @@ async function cerrar(req,res){
       if(orden.cerradoEn)return {orden};
       if(orden.estado!=='LISTO'||!orden.entregadoEn||!orden.pagoDigital?.verificadoEn)throw fallo();
       const ancla=orden.atencionQR||orden._id;
+      const principal=await Orden.findById(ancla).session(session);
+      if(!principal || (principal.origen!=='QR' && !['PAGADO','CANCELADO'].includes(principal.estado)))throw Object.assign(Error('Existe una cuenta tradicional pendiente'),{status:409});
       const grupo={origen:'QR',$or:[{atencionQR:ancla},{_id:ancla}]};
       const pendientes=await Orden.countDocuments({origen:'QR',$and:[{$or:grupo.$or},{$or:[{estado:{$ne:'LISTO'}},{entregadoEn:null},{'pagoDigital.verificadoEn':null}]}]}).session(session);
       if(pendientes)throw fallo();
