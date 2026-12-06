@@ -45,9 +45,9 @@ function ProductoModal({ accion, opciones, cerrar, guardar }: { accion: Accion; 
     } catch(e){setError(e instanceof Error?e.message:'Error al guardar');} finally{setOcupado(false);}
   }
   return <dialog ref={ref} aria-labelledby="producto-titulo" onCancel={e=>{e.preventDefault();if(!ocupado)cerrar();}} className="fixed inset-0 m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl border border-white/15 bg-neutral-900 p-6 text-neutral-100 backdrop:bg-black/70">
-    <h2 id="producto-titulo" className="text-xl font-semibold text-amber-200 mb-4">{accion.tipo==='crear'?'Nuevo producto':accion.tipo==='editar'?'Editar producto':p?.activo?'Desactivar producto':'Reactivar producto'}</h2>
-    <form onSubmit={enviar} className="space-y-3">
-      {accion.tipo==='estado'?<p>¿Confirmas {p?.activo?'desactivar':'reactivar'} {p?.nombre}? Su historial se conservará.</p>:<>
+    <h2 id="producto-titulo" className="text-xl font-semibold text-amber-200 !mb-5">{accion.tipo==='crear'?'Nuevo producto':accion.tipo==='editar'?'Editar producto':p?.activo?'Desactivar producto':'Reactivar producto'}</h2>
+    <form onSubmit={enviar} className={accion.tipo==='estado'?'flex flex-col gap-6':'flex flex-col gap-3'}>
+      {accion.tipo==='estado'?<div className="flex flex-col gap-3 text-center"><p className="!m-0 leading-relaxed">¿Confirmas {p?.activo?'desactivar':'reactivar'} <strong className="text-amber-200 break-words">{p?.nombre}</strong>?</p><p className="!m-0 text-sm text-neutral-400 leading-relaxed">Su historial se conservará.</p></div>:<>
         <label className="block text-sm">Nombre<input required maxLength={120} className={campo} value={nombre} onChange={e=>setNombre(e.target.value)}/></label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block text-sm">Precio (S/)<input required type="number" min="0" max="100000" step="0.01" className={campo} value={precio} onChange={e=>setPrecio(e.target.value)}/></label>
@@ -65,7 +65,7 @@ function ProductoModal({ accion, opciones, cerrar, guardar }: { accion: Accion; 
         <p className="text-xs text-neutral-400">El stock se descuenta al confirmar pedidos. En modo Unidades o Mixto, registra las porciones disponibles; en Receta o Mixto, configura los ingredientes.</p>
       </>}
       {error&&<p role="alert" className="text-rose-300 text-sm">{error}</p>}
-      <div className="grid grid-cols-2 gap-3"><button type="button" disabled={ocupado} className={boton} onClick={cerrar}>Cancelar</button><button disabled={ocupado} className={dorado}>{ocupado?'Guardando...':'Confirmar'}</button></div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><button type="button" disabled={ocupado} className={boton} onClick={cerrar}>Cancelar</button><button disabled={ocupado} className={dorado}>{ocupado?'Guardando...':'Confirmar'}</button></div>
     </form>
   </dialog>;
 }
