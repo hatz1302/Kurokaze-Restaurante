@@ -14,15 +14,21 @@ async function crear(req,res){
   const {clave,items}=req.body||{};
   if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(qrId))return res.status(404).json({message:'QR inválido'});
   if(typeof clave!=='string'||!/^[a-zA-Z0-9_-]{16,80}$/.test(clave)||!Array.isArray(items)||!items.length||items.length>200)return res.status(400).json({message:'Solicitud inválida'});
-  const normalizados=[], vistos=new Set();
+  const normalizados=[], vistos=new Set(), cantidades=new Map(), lineas=new Set();
   for(const i of items){
     if(!i||typeof i.productoId!=='string'||!/^[a-f0-9]{24}$/i.test(i.productoId)||!Number.isSafeInteger(i.cantidad)||i.cantidad<1||i.cantidad>99||typeof i.precioUnitario!=='number'||!Number.isFinite(i.precioUnitario)||i.precioUnitario<0||(i.nota!==undefined&&(typeof i.nota!=='string'||i.nota.length>300)))return res.status(400).json({message:'Producto, cantidad, precio o comentario inválido'});
     const productoId=i.productoId.toLowerCase();
-    if(vistos.has(productoId))return res.status(400).json({message:'Producto duplicado'});
+    const nota=(i.nota||'').trim();
+    const linea=JSON.stringify([productoId,nota]);
+    if(lineas.has(linea))return res.status(400).json({message:'Línea duplicada'});
+    lineas.add(linea);
+    const acumulado=(cantidades.get(productoId)||0)+i.cantidad;
+    if(acumulado>99)return res.status(400).json({message:'Máximo 99 unidades por producto'});
+    cantidades.set(productoId,acumulado);
     vistos.add(productoId);
     normalizados.push({productoId,cantidad:i.cantidad,precioUnitario:i.precioUnitario,nota:(i.nota||'').trim()});
   }
-  normalizados.sort((a,b)=>a.productoId.localeCompare(b.productoId));
+  normalizados.sort((a,b)=>a.productoId.localeCompare(b.productoId)||a.nota.localeCompare(b.nota));
   const huella=createHash('sha256').update(JSON.stringify(normalizados)).digest('hex');
   try{
     const mesa=await Mesa.findOne({qrId,activo:{$ne:false}}).lean();
@@ -42,7 +48,7 @@ async function crear(req,res){
       if(!p)return res.status(409).json({message:'Producto no disponible'});
       if(p.precio!==i.precioUnitario)return res.status(409).json({message:'Precio actualizado: '+p.nombre});
       const modo=p.modoStock||'Unidades';
-      if(['Unidades','Mixto'].includes(modo)&&(p.stockPorciones??0)<i.cantidad)return res.status(409).json({message:'Stock insuficiente: '+p.nombre});
+      if(['Unidades','Mixto'].includes(modo)&&(p.stockPorciones??0)<cantidades.get(i.productoId))return res.status(409).json({message:'Stock insuficiente: '+p.nombre});
       if(['Receta','Mixto'].includes(modo)){
         const r=await Receta.findOne({producto:p._id}).lean();
         if(!r?.ingredientes?.length)return res.status(409).json({message:'Receta no disponible'});
