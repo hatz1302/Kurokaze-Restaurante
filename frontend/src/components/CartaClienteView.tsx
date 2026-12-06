@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 type Producto = { id:string; nombre:string; precio:number; categoria:string; descripcion:string; imagenUrl:string; disponible:boolean; limitePedido:number };
@@ -88,6 +88,8 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
    return ()=>window.clearTimeout(timer);
   }
  },[qrId,carrito]);
+ const [enviando,setEnviando]=useState(false);
+ const bloqueo=useRef(false);
  const [cantidad,setCantidad]=useState(1);
  const [nota,setNota]=useState('');
  const [aviso,setAviso]=useState('');
@@ -176,9 +178,32 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   });
   setEdicion(null);setAviso('Comentario actualizado');
  }
+ const impedimento=!!error||!carrito.length||conflictos.length>0||carrito.some(l=>{const p=productos.find(x=>x.id===l.productoId);return !p||acumuladas(l.productoId)>limite(p)||(l.precioInicial!==undefined&&l.precioInicial!==p.precio);});
+ async function enviar(){
+  if(bloqueo.current||impedimento||!qrId)return;
+  if(!window.confirm('¿Enviar tu solicitud al mozo por '+soles(total)+'?'))return;
+  bloqueo.current=true;setEnviando(true);
+  const items=carrito.map(l=>({productoId:l.productoId,cantidad:l.cantidad,nota:l.nota,precioUnitario:productos.find(p=>p.id===l.productoId)!.precio}));
+  const firma=JSON.stringify(items);
+  const storageKey='kurokaze:envio:v1:'+qrId;
+  try{
+   let pendiente;try{pendiente=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{pendiente=null;}
+   if(pendiente&&pendiente.firma!==firma){setAviso('Hay un envío anterior sin confirmar. Recupera la selección anterior o consulta al mozo antes de enviar otro pedido.');return;}
+   const claveEnvio=pendiente?.clave||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+   localStorage.setItem(storageKey,JSON.stringify({firma,clave:claveEnvio}));
+   const respuesta=await fetch(API+'/publico/carta/'+encodeURIComponent(qrId)+'/solicitudes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clave:claveEnvio,items}),signal:AbortSignal.timeout(20000)});
+   const datos=await respuesta.json();
+   if(!respuesta.ok){if([400,404,409].includes(respuesta.status))localStorage.removeItem(storageKey);setAviso(datos.message||'No se pudo enviar la solicitud.');return;}
+   if(!datos.id)throw Error('Respuesta inválida');
+   localStorage.removeItem(claveCarrito(qrId));localStorage.removeItem(storageKey);
+   setCarrito([]);setEdicion(null);setAviso('Solicitud enviada correctamente al mozo. Espera su confirmación.');
+  }catch{setAviso('No se pudo confirmar el envío. Conservamos tu carrito; vuelve a intentar sin modificarlo o consulta al mozo.');}
+  finally{bloqueo.current=false;setEnviando(false);}
+ }
  function inicio(){setEdicion(null);setVerOrden(false);setAviso('');setCategoria(null);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
  function abrirCategoria(cat:string){setCategoria(cat);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
  return <main className="min-h-screen bg-[#f7f1e6] text-stone-900">
+ {enviando&&<div role="status" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"><div className="bg-white rounded-xl p-6 text-stone-900">Enviando solicitud al mozo…</div></div>}
  <header className="sticky top-0 z-20 bg-[#211e19] text-[#e8c779] px-4 py-3 text-center">
  <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3"><button type="button" onClick={inicio} aria-label="KUROKAZE - Volver al inicio de la carta" className="!bg-transparent !text-[#e8c779] !border-0 !p-0 text-center cursor-pointer hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"><span className="block text-xs tracking-[0.4em]">黒風</span><span className="block text-xl sm:text-3xl font-bold tracking-widest">KUROKAZE</span></button>{carta&&<button onClick={()=>{setVerOrden(v=>!v);setEdicion(null);setAviso('');window.scrollTo(0,0);}} className="!bg-[#e8c779] !text-stone-900 rounded-xl px-4 py-2 font-bold">Mi orden ({unidades}) · {soles(total)}</button>}</div>
  </header>
@@ -207,7 +232,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  </div></div>})}
  {carrito.length>0&&!error&&validacion.clave===claveValidacion&&validacion.error&&<p role="status" className="mt-4 rounded-xl bg-amber-100 p-4 text-amber-900">No se pudo comprobar el stock conjunto. Reintentaremos al actualizar la carta.</p>}
  <div className="pt-6 flex flex-col gap-5 items-stretch sm:items-end">{carrito.length>0&&<button onClick={()=>{if(window.confirm('¿Vaciar todo el carrito?')){setCarrito([]);setEdicion(null);setAviso('Carrito vacío');}}} className="!bg-stone-100 !text-red-700 rounded-lg px-4 py-2">Vaciar carrito</button>}
- <div className="w-full rounded-xl bg-[#f7f1e6] p-4 sm:p-5 flex flex-col gap-3 text-left"><p className="flex flex-wrap justify-between gap-2 text-xl font-bold"><span>Total estimado</span><span>{soles(total)}</span></p><p className="text-sm text-stone-600 leading-relaxed">Tu selección aún no ha sido enviada a cocina. El carrito se guarda en este navegador durante cuatro horas desde el último cambio.</p></div><button onClick={()=>{setVerOrden(false);setEdicion(null);}} className="!bg-stone-900 !text-white rounded-xl px-4 py-3">Seguir agregando productos</button></div></section>:elegido?<section>
+ <div className="w-full rounded-xl bg-[#f7f1e6] p-4 sm:p-5 flex flex-col gap-3 text-left"><p className="flex flex-wrap justify-between gap-2 text-xl font-bold"><span>Total estimado</span><span>{soles(total)}</span></p><p className="text-sm text-stone-600 leading-relaxed">Tu solicitud será revisada por el mozo antes de enviarla a cocina. El carrito se guarda en este navegador durante cuatro horas desde el último cambio.</p>{carrito.length>0&&<button type="button" disabled={enviando||impedimento} onClick={()=>void enviar()} className="w-full !bg-[#211e19] !text-[#e8c779] rounded-xl px-4 py-3 font-bold disabled:opacity-50">{enviando?'Enviando…':'Enviar pedido al mozo'}</button>}</div><button onClick={()=>{setVerOrden(false);setEdicion(null);}} className="!bg-stone-900 !text-white rounded-xl px-4 py-3">Seguir agregando productos</button></div></section>:elegido?<section>
  <button onClick={()=>setDetalle(null)} className="mb-4 rounded-xl bg-stone-900 text-white px-4 py-2">← {categoria||busqueda.trim()?'Volver a productos':'Volver al inicio'}</button>
  <div className="grid md:grid-cols-2 gap-6 bg-white rounded-2xl overflow-hidden">
  <Foto key={elegido.id+elegido.imagenUrl} producto={elegido}/>
