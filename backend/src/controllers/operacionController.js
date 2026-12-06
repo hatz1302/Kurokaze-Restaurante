@@ -112,7 +112,7 @@ const abrirOrden = async (req, res) => {
           if(!principal||principal.origen!=='QR'||principal.cerradoEn)throw Object.assign(Error('Atención QR no disponible'),{status:409});
           const existente=await Orden.findOne({atencionQR:principal._id,origen:'TRADICIONAL',estado:{$nin:['PAGADO','CANCELADO']}}).session(session);
           if(existente)return {orden:existente,mesa:actual};
-          await Mesa.updateOne({_id:actual._id,ordenActiva:principal._id},{$currentDate:{updatedAt:true}},{session});
+          await Mesa.updateOne({_id:actual._id,ordenActiva:principal._id},{$inc:{__v:1}},{session});
           const [orden]=await Orden.create([{codigo:generarCodigoOrden(),mesaCodigo:actual.codigo,atencionQR:principal._id,origen:'TRADICIONAL',mozoId:req.usuario.id,items:[],estado:'CREADO',total:0}],{session});
           return {orden,mesa:actual};
         });
@@ -322,17 +322,22 @@ const procesarPago = async (req, res) => {
       clienteNombre: nombreCliente || null,
       pagadoEn: new Date()
     };
-    const cobro = await Orden.updateOne({_id:orden._id,estado:'POR_COBRAR'},{$set:{estado:'PAGADO',pago:orden.pago}});
-    if (!cobro.modifiedCount) return res.status(409).json({message:'La orden ya cambió de estado'});
-
-    let mesaActualizada = null;
-    if (liberarMesa && !(await Orden.exists({atencionQR:orden._id,origen:'QR',cerradoEn:null}))) {
-      mesaActualizada = await Mesa.findOneAndUpdate(
-        { codigo: orden.mesaCodigo, ordenActiva: orden._id },
-        { estado: 'Libre', ordenActiva: null },
-        { returnDocument: 'after' }
-      );
-    }
+    const session=await mongoose.startSession();
+    let mesaActualizada=null;
+    try {
+      mesaActualizada=await session.withTransaction(async()=>{
+        const cobro=await Orden.updateOne({_id:orden._id,estado:'POR_COBRAR'},{$set:{estado:'PAGADO',pago:orden.pago}},{session});
+        if(!cobro.modifiedCount)throw Object.assign(Error('La orden ya cambió de estado'),{status:409});
+        const ancla=orden.atencionQR||orden._id;
+        const mesa=await Mesa.findOne({codigo:orden.mesaCodigo,ordenActiva:ancla}).session(session);
+        if(!mesa)return null;
+        const tieneQR=await Orden.exists({origen:'QR',cerradoEn:null,$or:[{atencionQR:ancla},{_id:ancla}]}).session(session);
+        if(liberarMesa&&!tieneQR)return Mesa.findOneAndUpdate({_id:mesa._id,ordenActiva:ancla},{$set:{estado:'Libre',ordenActiva:null}},{session,returnDocument:'after'});
+        await Mesa.updateOne({_id:mesa._id,ordenActiva:ancla},{$inc:{__v:1}},{session});
+        return null;
+      });
+    }catch(e){return res.status(e.status||500).json({message:e.status?e.message:'No se pudo verificar el cobro'});}
+    finally{await session.endSession();}
 
     const io = req.app.get('io');
     if (io) {
@@ -366,7 +371,9 @@ const cancelarOrden = async (req,res) => {
       orden.estado='CANCELADO';
       orden.cancelacion={motivo:enviada?motivo.trim():'Cancelación de borrador',devuelveStock:devuelveStock===true,responsable:req.usuario.id,fecha:new Date()};
       await orden.save({session});
-      const tieneQR=await Orden.exists({atencionQR:orden._id,origen:'QR',cerradoEn:null}).session(session);
+      const ancla=orden.atencionQR||orden._id;
+      const tieneQR=await Orden.exists({origen:'QR',cerradoEn:null,$or:[{atencionQR:ancla},{_id:ancla}]}).session(session);
+      if(tieneQR)await Mesa.updateOne({codigo:orden.mesaCodigo,ordenActiva:ancla},{$inc:{__v:1}},{session});
       const mesa=tieneQR?null:await Mesa.findOneAndUpdate({codigo:orden.mesaCodigo,ordenActiva:orden._id},{$set:{estado:'Libre',ordenActiva:null}},{session,returnDocument:'after'});
       return {id:orden._id,mesa,nueva:true};
     });
