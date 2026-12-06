@@ -40,6 +40,9 @@ const ordenSchema = new mongoose.Schema({
   },
   stockConfirmado: { type: mongoose.Schema.Types.Mixed, default: null, select: false },
   cancelacion: { motivo: String, devuelveStock: Boolean, responsable: mongoose.Schema.Types.ObjectId, fecha: Date },
+  entregadoEn: { type: Date, default: null },
+  entregadoPor: { type: mongoose.Schema.Types.ObjectId, ref: 'Usuario' },
+  cerradoEn: { type: Date, default: null },
   listaEn: { type: Date, default: null }
 }, { timestamps: true });
 
