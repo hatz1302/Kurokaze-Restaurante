@@ -99,6 +99,8 @@ router.post('/publico/carta/:qrId/checkout/confirmar', pagoQR.confirmar);
 router.post('/publico/carta/:qrId/checkout/fallido', pagoQR.finalizarFallido);
 
 router.use(verificarToken);
+router.patch('/ordenes/:id/qr/entregar', permitirRol('Mozo','Admin'), pagoQR.entregar);
+router.patch('/ordenes/:id/qr/cerrar', permitirRol('Mozo','Admin'), pagoQR.cerrar);
 router.get('/solicitudes', permitirRol('Mozo','Admin'), solicitudes.listar);
 router.get('/ingredientes', permitirRol('Admin'), inventario.listar);
 router.post('/ingredientes', permitirRol('Admin'), inventario.crear);
