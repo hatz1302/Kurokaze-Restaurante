@@ -162,7 +162,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  function abrirCategoria(cat:string){setCategoria(cat);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
  return <main className="min-h-screen bg-[#f7f1e6] text-stone-900">
  <header className="sticky top-0 z-20 bg-[#211e19] text-[#e8c779] px-4 py-3 text-center">
- <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs tracking-[0.4em]">黒風</p><p className="text-xl sm:text-3xl font-bold tracking-widest">KUROKAZE</p></div>{carta&&<button onClick={()=>{setVerOrden(v=>!v);setEdicion(null);setAviso('');window.scrollTo(0,0);}} className="!bg-[#e8c779] !text-stone-900 rounded-xl px-4 py-2 font-bold">Mi orden ({unidades}) · {soles(total)}</button>}</div>
+ <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3"><button type="button" onClick={inicio} aria-label="KUROKAZE - Volver al inicio de la carta" className="!bg-transparent !text-[#e8c779] !border-0 !p-0 text-center cursor-pointer hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"><span className="block text-xs tracking-[0.4em]">黒風</span><span className="block text-xl sm:text-3xl font-bold tracking-widest">KUROKAZE</span></button>{carta&&<button onClick={()=>{setVerOrden(v=>!v);setEdicion(null);setAviso('');window.scrollTo(0,0);}} className="!bg-[#e8c779] !text-stone-900 rounded-xl px-4 py-2 font-bold">Mi orden ({unidades}) · {soles(total)}</button>}</div>
  </header>
  <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6">
  {!carta&&!error&&<p role="status" className="py-16 text-center">Cargando nuestra carta…</p>}
