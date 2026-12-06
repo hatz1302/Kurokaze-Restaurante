@@ -24,6 +24,7 @@ export interface ItemOrden {
   nombre: string;
   cantidad: number;
   precioUnitario: number;
+  nota?: string;
 }
 
 export interface PagoInfo {
@@ -46,6 +47,8 @@ export interface Orden {
   estado: EstadoOrden;
   total: number;
   pago?: PagoInfo;
+  origen?: 'TRADICIONAL' | 'QR';
+  pagoDigital?: { referencia?: string; montoCentimos?: number; esPrueba?: boolean; verificadoEn?: string };
   listaEn?: string | null;
   createdAt?: string;
 }
