@@ -103,6 +103,25 @@ const abrirOrden = async (req, res) => {
 
     if (mesa.activo === false) return res.status(409).json({ message: 'Mesa inactiva' });
 
+    if (mesa.ordenActiva && req.body?.agregarTradicional === true) {
+      const session=await mongoose.startSession();
+      try {
+        const resultado=await session.withTransaction(async()=>{
+          const actual=await Mesa.findOne({_id:mesa._id,estado:'Ocupada',activo:{$ne:false},ordenActiva:mesa.ordenActiva}).session(session);
+          const principal=actual&&await Orden.findById(actual.ordenActiva).session(session);
+          if(!principal||principal.origen!=='QR'||principal.cerradoEn)throw Object.assign(Error('Atención QR no disponible'),{status:409});
+          const existente=await Orden.findOne({atencionQR:principal._id,origen:'TRADICIONAL',estado:{$nin:['PAGADO','CANCELADO']}}).session(session);
+          if(existente)return {orden:existente,mesa:actual};
+          await Mesa.updateOne({_id:actual._id,ordenActiva:principal._id},{$currentDate:{updatedAt:true}},{session});
+          const [orden]=await Orden.create([{codigo:generarCodigoOrden(),mesaCodigo:actual.codigo,atencionQR:principal._id,origen:'TRADICIONAL',mozoId:req.usuario.id,items:[],estado:'CREADO',total:0}],{session});
+          return {orden,mesa:actual};
+        });
+        req.app.get('io')?.emit('orden:actualizada',resultado.orden);
+        return res.json(resultado);
+      }catch(e){return res.status(e.status||500).json({message:e.status?e.message:'No se pudo agregar consumo tradicional'});}
+      finally{await session.endSession();}
+    }
+
     if (mesa.ordenActiva) {
       const ordenExistente = await Orden.findById(mesa.ordenActiva);
       if (ordenExistente && !['PAGADO', 'CANCELADO'].includes(ordenExistente.estado)) {
