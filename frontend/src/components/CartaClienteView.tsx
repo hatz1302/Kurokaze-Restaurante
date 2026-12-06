@@ -102,15 +102,17 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  const clave=qrId+':'+revision;
  useEffect(()=>{
   const controller=new AbortController();
+  let timer:number|undefined;
   async function cargar(){
    try{
     const respuesta=await fetch(API+'/publico/carta/'+encodeURIComponent(qrId||''),{signal:controller.signal,cache:'no-store'});
     if(!respuesta.ok)throw new Error(respuesta.status===404?'Este QR no corresponde a una mesa activa. Solicita ayuda a nuestro personal.':'No pudimos consultar la carta. Intenta nuevamente.');
     const carta:Carta=await respuesta.json();
     if(!controller.signal.aborted)setEstado({clave,carta});
-   }catch(e){if(!controller.signal.aborted)setEstado({clave,error:e instanceof TypeError?'No se pudo conectar con el servidor. Comprueba tu conexión.':e instanceof Error?e.message:'No se pudo conectar'});}
+   }catch(e){if(!controller.signal.aborted)setEstado(prev=>({clave,carta:prev.clave===clave?prev.carta:undefined,error:e instanceof TypeError?'No se pudo conectar con el servidor. Comprueba tu conexión.':e instanceof Error?e.message:'No se pudo conectar'}));}
+   finally{if(!controller.signal.aborted)timer=window.setTimeout(()=>void cargar(),15000);}
   }
-  void cargar();return ()=>controller.abort();
+  void cargar();return ()=>{controller.abort();window.clearTimeout(timer);};
  },[qrId,clave]);
  const carta=estado.clave===clave?estado.carta:undefined;
  const error=estado.clave===clave?estado.error:undefined;
@@ -126,7 +128,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  const restantes=elegido?Math.max(0,limite(elegido)-acumuladas(elegido.id)):0;
  function abrirProducto(id:string){setDetalle(id);setCantidad(1);setNota('');setAviso('');setVerOrden(false);window.scrollTo(0,0);}
  function agregar(p:Producto,n:number,comentario:string){
-  if(!p.disponible||!Number.isInteger(n)||n<1||n>99)return;
+  if(error||!p.disponible||!Number.isInteger(n)||n<1||n>99)return;
   const limpia=comentario.trim().slice(0,250);
   const acumulado=carrito.filter(l=>l.productoId===p.id).reduce((s,l)=>s+l.cantidad,0);
   if(acumulado+n>limite(p)){setAviso('No puedes agregar más unidades de '+p.nombre+'.');return;}
@@ -142,7 +144,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   setCarrito(prev=>{
    const l=prev[i];if(!l||l.cantidad+delta<1)return prev;
    const p=productos.find(x=>x.id===l.productoId);
-   if(delta>0&&(!p||prev.filter(x=>x.productoId===l.productoId).reduce((s,x)=>s+x.cantidad,0)+delta>limite(p)))return prev;
+   if(delta>0&&(error||!p||prev.filter(x=>x.productoId===l.productoId).reduce((s,x)=>s+x.cantidad,0)+delta>limite(p)))return prev;
    return prev.map((x,j)=>j===i?{...x,cantidad:x.cantidad+delta}:x);
   });
  }
@@ -164,8 +166,9 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  </header>
  <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6">
  {!carta&&!error&&<p role="status" className="py-16 text-center">Cargando nuestra carta…</p>}
- {error&&<section role="alert" className="bg-white rounded-2xl p-6 text-center max-w-lg mx-auto"><h1 className="text-xl font-bold !text-stone-900">Carta no disponible</h1><p className="my-4">{error}</p><button className="rounded-xl bg-stone-900 text-white px-5 py-3" onClick={()=>setRevision(v=>v+1)}>Reintentar</button></section>}
+ {error&&!carta&&<section role="alert" className="bg-white rounded-2xl p-6 text-center max-w-lg mx-auto"><h1 className="text-xl font-bold !text-stone-900">Carta no disponible</h1><p className="my-4">{error}</p><button className="rounded-xl bg-stone-900 text-white px-5 py-3" onClick={()=>setRevision(v=>v+1)}>Reintentar</button></section>}
  {carta&&<>
+ {error&&<p role="alert" className="mb-4 rounded-xl bg-amber-100 p-3 text-stone-900">No se pudo actualizar la carta. Los precios y el stock mostrados pueden estar desactualizados. {error} Reintentaremos automáticamente.</p>}
  <nav aria-label="Navegación de carta" className="flex flex-wrap items-center justify-between gap-3 mb-5">
  <button onClick={inicio} className="rounded-xl bg-stone-900 text-white px-4 py-2">Inicio</button>
  <span className="rounded-full bg-[#e9dfcc] px-4 py-2 text-sm font-medium">Mesa {carta.mesa.codigo} · Piso {carta.mesa.piso}</span>
@@ -178,7 +181,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  {carrito.map((l,i)=>{const p=productos.find(x=>x.id===l.productoId);return <div key={l.productoId+'|'+l.nota} className="border-b border-stone-200 py-4 grid gap-3 sm:grid-cols-[96px_1fr]">
  {p&&<div className="w-24 rounded-xl overflow-hidden"><Foto key={p.imagenUrl} producto={p}/></div>}
  <div className="min-w-0 space-y-3"><div className="flex flex-wrap justify-between gap-2"><p className="font-bold break-words">{p?.nombre||'Producto no disponible'}</p><strong>{p?soles(p.precio*l.cantidad):'—'}</strong></div>
- <div className="flex flex-wrap items-center gap-3"><button aria-label={'Disminuir '+(p?.nombre||'cantidad')} disabled={l.cantidad<=1} onClick={()=>ajustar(i,-1)} className="!bg-stone-100 !text-stone-900 rounded-lg px-4 py-2">−</button><strong>{l.cantidad}</strong><button aria-label={'Aumentar '+(p?.nombre||'cantidad')} disabled={!p||acumuladas(l.productoId)>=limite(p)} onClick={()=>ajustar(i,1)} className="!bg-stone-100 !text-stone-900 rounded-lg px-4 py-2">+</button><button onClick={()=>{setCarrito(prev=>prev.filter((_,j)=>j!==i));setEdicion(null);setAviso('Producto eliminado');}} className="!bg-stone-100 !text-red-700 rounded-lg px-3 py-2">Eliminar</button></div>
+ <div className="flex flex-wrap items-center gap-3"><button aria-label={'Disminuir '+(p?.nombre||'cantidad')} disabled={l.cantidad<=1} onClick={()=>ajustar(i,-1)} className="!bg-stone-100 !text-stone-900 rounded-lg px-4 py-2">−</button><strong>{l.cantidad}</strong><button aria-label={'Aumentar '+(p?.nombre||'cantidad')} disabled={!!error||!p||acumuladas(l.productoId)>=limite(p)} onClick={()=>ajustar(i,1)} className="!bg-stone-100 !text-stone-900 rounded-lg px-4 py-2">+</button><button onClick={()=>{setCarrito(prev=>prev.filter((_,j)=>j!==i));setEdicion(null);setAviso('Producto eliminado');}} className="!bg-stone-100 !text-red-700 rounded-lg px-3 py-2">Eliminar</button></div>
  {edicion===i?<div className="space-y-2"><label className="block text-sm">Comentario para cocina<textarea maxLength={250} value={notaEdicion} onChange={e=>setNotaEdicion(e.target.value)} className="block w-full rounded-lg border border-stone-300 !bg-white !text-stone-900 p-3" rows={3}/></label><div className="flex flex-wrap gap-2"><button onClick={()=>guardarNota(i)} className="!bg-stone-900 !text-white rounded-lg px-3 py-2">Guardar comentario</button><button onClick={()=>setEdicion(null)} className="!bg-stone-100 !text-stone-900 rounded-lg px-3 py-2">Cancelar</button></div></div>:<div><p className="break-words text-sm">{l.nota?'Comentario: '+l.nota:'Sin comentario'}</p><button onClick={()=>{setEdicion(i);setNotaEdicion(l.nota);}} className="!bg-stone-100 !text-stone-900 rounded-lg px-3 py-2 mt-2">Editar comentario</button></div>}
  {(!p?.disponible||acumuladas(l.productoId)>limite(p))&&<p className="text-red-700">Cantidad no disponible. Reduce las unidades o elimina el producto.</p>}
  </div></div>})}
@@ -187,7 +190,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  <button onClick={()=>setDetalle(null)} className="mb-4 rounded-xl bg-stone-900 text-white px-4 py-2">← {categoria||busqueda.trim()?'Volver a productos':'Volver al inicio'}</button>
  <div className="grid md:grid-cols-2 gap-6 bg-white rounded-2xl overflow-hidden">
  <Foto key={elegido.id+elegido.imagenUrl} producto={elegido}/>
- <div className="p-6"><p className="text-stone-600">{elegido.categoria}</p><h1 className="text-3xl font-bold !text-stone-900 my-3">{elegido.nombre}</h1><p className="text-stone-700 whitespace-pre-line">{elegido.descripcion||'Consulta al personal para conocer más sobre este plato.'}</p><p className="text-2xl font-bold my-4">{soles(elegido.precio)}</p><p className="text-stone-700">{elegido.disponible?'Disponible':'No disponible'}</p>{elegido.disponible&&<div className="mt-5 space-y-4"><div className="flex items-center gap-4"><span>Cantidad</span><button aria-label="Disminuir cantidad" disabled={cantidad<=1} onClick={()=>setCantidad(n=>Math.max(1,n-1))} className="!bg-stone-100 !text-stone-900 px-4 py-2">−</button><strong>{cantidad}</strong><button aria-label="Aumentar cantidad" disabled={cantidad>=restantes} onClick={()=>setCantidad(n=>Math.min(restantes,n+1))} className="!bg-stone-100 !text-stone-900 px-4 py-2">+</button></div><label className="block">Comentario para cocina (opcional)<textarea value={nota} maxLength={250} onChange={e=>setNota(e.target.value)} placeholder="Ej. Poco picante, sin cebolla" className="block w-full mt-2 rounded-xl border border-stone-300 !bg-white !text-stone-900 p-3" rows={3}/></label>{restantes===0?<p role="status" className="text-amber-800">Ya alcanzaste el límite disponible de este producto.</p>:<p className="text-sm text-stone-600">Puedes agregar hasta {restantes} unidades más.</p>}<button disabled={cantidad>restantes} onClick={()=>agregar(elegido,cantidad,nota)} className="w-full !bg-[#211e19] !text-[#e8c779] rounded-xl px-4 py-3 font-bold">Agregar al carrito · {soles(elegido.precio*cantidad)}</button></div>}</div>
+ <div className="p-6"><p className="text-stone-600">{elegido.categoria}</p><h1 className="text-3xl font-bold !text-stone-900 my-3">{elegido.nombre}</h1><p className="text-stone-700 whitespace-pre-line">{elegido.descripcion||'Consulta al personal para conocer más sobre este plato.'}</p><p className="text-2xl font-bold my-4">{soles(elegido.precio)}</p><p className="text-stone-700">{elegido.disponible?'Disponible':'No disponible'}</p>{elegido.disponible&&<div className="mt-5 space-y-4"><div className="flex items-center gap-4"><span>Cantidad</span><button aria-label="Disminuir cantidad" disabled={cantidad<=1} onClick={()=>setCantidad(n=>Math.max(1,n-1))} className="!bg-stone-100 !text-stone-900 px-4 py-2">−</button><strong>{cantidad}</strong><button aria-label="Aumentar cantidad" disabled={cantidad>=restantes} onClick={()=>setCantidad(n=>Math.min(restantes,n+1))} className="!bg-stone-100 !text-stone-900 px-4 py-2">+</button></div><label className="block">Comentario para cocina (opcional)<textarea value={nota} maxLength={250} onChange={e=>setNota(e.target.value)} placeholder="Ej. Poco picante, sin cebolla" className="block w-full mt-2 rounded-xl border border-stone-300 !bg-white !text-stone-900 p-3" rows={3}/></label>{restantes===0?<p role="status" className="text-amber-800">Ya alcanzaste el límite disponible de este producto.</p>:<p className="text-sm text-stone-600">Puedes agregar hasta {restantes} unidades más.</p>}<button disabled={!!error||cantidad>restantes} onClick={()=>agregar(elegido,cantidad,nota)} className="w-full !bg-[#211e19] !text-[#e8c779] rounded-xl px-4 py-3 font-bold">Agregar al carrito · {soles(elegido.precio*cantidad)}</button></div>}</div>
  </div></section>:!categoria&&!busqueda.trim()?<>
  <Destacados productos={productos} abrir={abrirProducto}/>
  <h2 className="text-2xl font-bold !text-stone-900 mb-5">Empieza tu pedido aquí</h2>
