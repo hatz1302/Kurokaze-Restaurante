@@ -4,7 +4,8 @@ const itemSchema = new mongoose.Schema({
   productoId: { type: mongoose.Schema.Types.ObjectId, ref: 'Producto', required: true },
   nombre: { type: String, required: true },
   cantidad: { type: Number, required: true, min: 1 },
-  precioUnitario: { type: Number, required: true, min: 0 }
+  precioUnitario: { type: Number, required: true, min: 0 },
+  nota: { type: String, default: '', maxlength: 300 }
 }, { _id: false });
 
 const ordenSchema = new mongoose.Schema({
@@ -29,6 +30,13 @@ const ordenSchema = new mongoose.Schema({
     vuelto: { type: Number, default: null },
     comprobante: { type: String, default: null },
     pagadoEn: { type: Date, default: null }
+  },
+  origen: { type: String, enum: ['TRADICIONAL','QR'], default: 'TRADICIONAL' },
+  pagoDigital: {
+    referencia: String,
+    montoCentimos: { type: Number, min: 0, validate: Number.isSafeInteger },
+    esPrueba: Boolean,
+    verificadoEn: Date
   },
   stockConfirmado: { type: mongoose.Schema.Types.Mixed, default: null, select: false },
   cancelacion: { motivo: String, devuelveStock: Boolean, responsable: mongoose.Schema.Types.ObjectId, fecha: Date },
