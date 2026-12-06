@@ -31,6 +31,7 @@ const ordenSchema = new mongoose.Schema({
     comprobante: { type: String, default: null },
     pagadoEn: { type: Date, default: null }
   },
+  atencionQR: { type: mongoose.Schema.Types.ObjectId, ref: 'Orden', index: true },
   origen: { type: String, enum: ['TRADICIONAL','QR'], default: 'TRADICIONAL' },
   pagoDigital: {
     referencia: String,
