@@ -93,6 +93,11 @@ router.post('/publico/carta/:qrId/validar', async (req,res)=>{
 const solicitudes = require('../controllers/solicitudPedidoController');
 router.post('/publico/carta/:qrId/solicitudes', solicitudes.crear);
 
+const pagoQR = require('../controllers/pagoQRController');
+router.post('/publico/carta/:qrId/checkout', pagoQR.iniciar);
+router.post('/publico/carta/:qrId/checkout/confirmar', pagoQR.confirmar);
+router.post('/publico/carta/:qrId/checkout/fallido', pagoQR.finalizarFallido);
+
 router.use(verificarToken);
 router.get('/solicitudes', permitirRol('Mozo','Admin'), solicitudes.listar);
 router.get('/ingredientes', permitirRol('Admin'), inventario.listar);
