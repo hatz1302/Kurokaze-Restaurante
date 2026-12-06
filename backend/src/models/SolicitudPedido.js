@@ -14,7 +14,8 @@ const schema = new Schema({
   huella: {type:String, required:true},
   items: {type:[item], validate:v=>v.length>0&&v.length<=200},
   total: {type:Number, required:true, min:0},
-  estado: {type:String, enum:['PENDIENTE','ACEPTADA','RECHAZADA'], default:'PENDIENTE'}
+  estado: {type:String, enum:['PENDIENTE','ACEPTADA','RECHAZADA'], default:'PENDIENTE'},
+  estadoPago: {type:String, enum:['PENDIENTE','VERIFICADO','REEMBOLSADO'], default:'PENDIENTE'}
 },{timestamps:true});
 schema.index({orden:1,clave:1},{unique:true});
 schema.index({orden:1,estado:1});
