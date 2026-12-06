@@ -43,6 +43,53 @@ router.get('/publico/carta/:qrId', async (req,res)=>{
   }catch(e){res.status(500).json({message:'No se pudo consultar la carta'});}
 });
 
+
+ // Validación pública de solo lectura; no reserva ni descuenta inventario.
+router.post('/publico/carta/:qrId/validar', async (req,res)=>{
+  res.set('Cache-Control','no-store');
+  const {qrId}=req.params;
+  const items=req.body?.items;
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(qrId))return res.status(404).json({message:'QR de mesa no válido'});
+  if(!Array.isArray(items)||items.length>200)return res.status(400).json({message:'Carrito inválido'});
+  const cantidades=new Map();
+  for(const item of items){
+    if(!item||typeof item.productoId!=='string'||!/^[a-f0-9]{24}$/i.test(item.productoId)||!Number.isSafeInteger(item.cantidad)||item.cantidad<1||item.cantidad>99)return res.status(400).json({message:'Producto o cantidad inválidos'});
+    const id=item.productoId.toLowerCase(), cantidad=(cantidades.get(id)||0)+item.cantidad;
+    if(cantidad>99)return res.status(400).json({message:'Máximo 99 unidades por producto'});
+    cantidades.set(id,cantidad);
+  }
+  try{
+    if(!await Mesa.exists({qrId,$or:[{activo:true},{activo:{$exists:false}}]}))return res.status(404).json({message:'QR de mesa no válido o mesa inactiva'});
+    const Receta=require('../models/Receta'), Ingrediente=require('../models/Ingrediente');
+    const productos=await Producto.find({_id:{$in:[...cantidades.keys()]},activo:true}).select('disponible modoStock stockPorciones').lean();
+    const mapa=new Map(productos.map(p=>[String(p._id),p]));
+    const recetas=await Receta.find({producto:{$in:productos.filter(p=>['Receta','Mixto'].includes(p.modoStock)).map(p=>p._id)}}).lean();
+    const porProducto=new Map(recetas.map(r=>[String(r.producto),r.ingredientes]));
+    const consumo=new Map(), conflictos=new Set();
+    for(const [id,cantidad] of cantidades){
+      const p=mapa.get(id);
+      if(!p||p.disponible===false){conflictos.add(id);continue;}
+      const modo=p.modoStock||'Unidades';
+      if(['Unidades','Mixto'].includes(modo)&&(p.stockPorciones??0)<cantidad)conflictos.add(id);
+      if(['Receta','Mixto'].includes(modo)){
+        const receta=porProducto.get(id);
+        if(!receta?.length){conflictos.add(id);continue;}
+        for(const d of receta){
+          const clave=String(d.ingrediente), actual=consumo.get(clave)||{cantidad:0,productos:new Set()};
+          actual.cantidad+=d.cantidad*cantidad;actual.productos.add(id);consumo.set(clave,actual);
+        }
+      }
+    }
+    const insumos=await Ingrediente.find({_id:{$in:[...consumo.keys()]}}).select('activo stockActual').lean();
+    const disponibles=new Map(insumos.map(i=>[String(i._id),i]));
+    for(const [id,d] of consumo){
+      const i=disponibles.get(id);
+      if(!i?.activo||!Number.isSafeInteger(d.cantidad)||i.stockActual<d.cantidad)for(const producto of d.productos)conflictos.add(producto);
+    }
+    res.json({valido:conflictos.size===0,productosEnConflicto:[...conflictos]});
+  }catch(e){res.status(500).json({message:'No se pudo validar el carrito'});}
+});
+
 router.use(verificarToken);
 router.get('/ingredientes', permitirRol('Admin'), inventario.listar);
 router.post('/ingredientes', permitirRol('Admin'), inventario.crear);
