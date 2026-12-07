@@ -100,6 +100,8 @@ router.post('/publico/carta/:qrId/checkout/fallido', pagoQR.finalizarFallido);
 
 router.post('/publico/carta/:qrId/seguimiento', pagoQR.seguimiento);
 router.use(verificarToken);
+router.get('/pagos-qr/efectivo', permitirRol('Cajero','Admin'), pagoQR.listarEfectivo);
+router.post('/pagos-qr/efectivo/:id/confirmar', permitirRol('Cajero','Admin'), pagoQR.confirmarEfectivo);
 router.patch('/ordenes/:id/qr/entregar', permitirRol('Mozo','Admin'), pagoQR.entregar);
 router.patch('/ordenes/:id/qr/cerrar', permitirRol('Mozo','Admin'), pagoQR.cerrar);
 router.get('/solicitudes', permitirRol('Mozo','Admin'), solicitudes.listar);
