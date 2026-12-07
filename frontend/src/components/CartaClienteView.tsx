@@ -6,7 +6,14 @@ type Carta = { mesa:{codigo:string;piso:number}; productos:Producto[] };
 const API = (import.meta.env.VITE_API_URL || ('http://' + window.location.hostname + ':4000/api')).replace(/\/$/, '');
 const soles = (n:number) => new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'}).format(n);
 
-type PedidoSeguimiento={id:string;codigo:string;estado:string;items:{nombre:string;cantidad:number;nota?:string}[];totalCentimos:number;fecha:string;cerrado:boolean};
+type MetodoPago = 'Yape' | 'Plin' | 'Tarjeta' | 'Efectivo';
+const opcionesPago: {nombre:MetodoPago; descripcion:string; sigla:string; color:string}[] = [
+ {nombre:'Yape',descripcion:'Billetera digital',sigla:'Y',color:'#742284'},
+ {nombre:'Plin',descripcion:'Billetera digital',sigla:'P',color:'#007d86'},
+ {nombre:'Tarjeta',descripcion:'Crédito o débito',sigla:'T',color:'#344563'},
+ {nombre:'Efectivo',descripcion:'Confirmación presencial por caja',sigla:'S/',color:'#42744b'},
+];
+type PedidoSeguimiento={id:string;codigo:string;estado:string;items:{nombre:string;cantidad:number;nota?:string}[];totalCentimos:number;fecha:string;cerrado:boolean;metodo?:MetodoPago|null};
 const claveSeguimiento=(qrId:string)=>'kurokaze:seguimiento:v1:'+qrId;
 function recuperarClaves(qrId:string|undefined):string[]{
  try{const v=JSON.parse(localStorage.getItem(claveSeguimiento(qrId||''))||'[]');return Array.isArray(v)?v.filter((k:unknown)=>typeof k==='string'&&/^[a-zA-Z0-9_-]{32,80}$/.test(k)).slice(-30):[];}catch{return [];}
@@ -42,7 +49,7 @@ function Seguimiento({qrId,claves,volver}:{qrId:string;claves:string[];volver:()
  <p className="text-xs text-stone-600 break-all">{p.codigo} · {new Date(p.fecha).toLocaleString('es-PE')}</p>
  <ol className="space-y-3" aria-label="Estado del pedido">{etiquetas.map((e,i)=><li key={e} aria-current={i===paso?'step':undefined} className={'flex items-center gap-3 '+(i<=paso?'text-emerald-800':'text-stone-500')}><span className={'w-8 h-8 rounded-full flex items-center justify-center '+(i<=paso?'bg-emerald-100':'bg-stone-100')}>{i<=paso?'✓':i+1}</span><span className={i===paso?'font-bold':''}>{e}</span></li>)}</ol>
  <div className="border-t border-stone-200 pt-3 space-y-2">{p.items.map((i,j)=><div key={j}><p>{i.cantidad} × {i.nombre}</p>{i.nota&&<p className="text-xs text-stone-600 break-words">{i.nota}</p>}</div>)}</div>
- <p className="text-xs text-stone-600">Pago simulado · Sin cobro adicional</p>
+ <p className="text-xs text-stone-600">Pago simulado{p.metodo?' · '+p.metodo:''} · Sin cobro adicional</p>
  </article>;})}
  </section>;
 }
@@ -129,6 +136,8 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   }
  },[qrId,carrito]);
  const [enviando,setEnviando]=useState(false);
+ const [verPago,setVerPago]=useState(false);
+ const [metodo,setMetodo]=useState<MetodoPago>('Yape');
  const bloqueo=useRef(false);
  const [cantidad,setCantidad]=useState(1);
  const [nota,setNota]=useState('');
@@ -236,8 +245,8 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
    if(!pendiente&&impedimento)return;
    const items=pendiente?.items||carrito.map(l=>({productoId:l.productoId,cantidad:l.cantidad,nota:l.nota,precioUnitario:productos.find(p=>p.id===l.productoId)!.precio}));
    const clave=pendiente?.clave||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
-   if(!pendiente&&!window.confirm('¿Iniciar pago de prueba por '+soles(total)+'? No se cobrará dinero real.'))return;
-   localStorage.setItem(storageKey,JSON.stringify({clave,items}));
+   const metodoIntento=pendiente?pendiente.metodo:metodo;
+   localStorage.setItem(storageKey,JSON.stringify({clave,items,metodo:metodoIntento}));
    const base=API+'/publico/carta/'+encodeURIComponent(qrId)+'/checkout';
    const post=async(url:string,body:object)=>{
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
@@ -246,7 +255,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
     return d;
    };
    let d;
-   try { d=await post(base,{clave,items}); } catch(e) {
+   try { d=await post(base,{clave,items,metodo:metodoIntento}); } catch(e) {
     if([400,404,409].includes((e as {status?:number}).status||0)) localStorage.removeItem(storageKey);
     throw e;
    }
@@ -259,7 +268,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
    }
    if(d.estado==='CONFIRMADO'){
     const claves=[...new Set([...recuperarClaves(qrId),clave as string])].slice(-30);
-    localStorage.setItem(claveSeguimiento(qrId),JSON.stringify(claves));setClavesSeguimiento(claves);setVerSeguimiento(true);setVerOrden(false);window.scrollTo(0,0);
+    localStorage.setItem(claveSeguimiento(qrId),JSON.stringify(claves));setClavesSeguimiento(claves);setVerSeguimiento(true);setVerPago(false);setVerOrden(false);window.scrollTo(0,0);
     localStorage.removeItem(claveCarrito(qrId));localStorage.removeItem(storageKey);
     setCarrito([]);setEdicion(null);setAviso('Pago de prueba confirmado. Tu pedido fue enviado a cocina.');
    }else if(['RECHAZADO','VENCIDO'].includes(d.estado)){
@@ -268,13 +277,13 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   }catch(e){setAviso((e instanceof Error?e.message:'No se pudo verificar el pago')+'. Reintenta para recuperar el mismo intento.');}
   finally{bloqueo.current=false;setEnviando(false);}
  }
- function inicio(){setVerSeguimiento(false);setEdicion(null);setVerOrden(false);setAviso('');setCategoria(null);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
+ function inicio(){setVerPago(false);setVerSeguimiento(false);setEdicion(null);setVerOrden(false);setAviso('');setCategoria(null);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
  function abrirCategoria(cat:string){setCategoria(cat);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
  return <main className="min-h-screen w-full min-w-0 max-w-full bg-[#f7f1e6] text-stone-900 [overflow-wrap:anywhere]">
  {toast&&!enviando&&!verSeguimiento&&<div className="fixed bottom-4 inset-x-3 z-40 mx-auto max-w-sm rounded-2xl bg-[#211e19] text-white p-4 shadow-xl text-left"><div role="status"><p className="font-bold text-emerald-300">✓ ¡Agregado al carrito!</p><p className="text-sm">{toast.nombre} × {toast.cantidad}</p></div><div className="flex flex-wrap items-center justify-between gap-2 mt-2"><button type="button" onClick={()=>{setToast(null);setVerSeguimiento(false);setVerOrden(true);setEdicion(null);window.scrollTo(0,0);}} className="!bg-[#e8c779] !text-stone-900 rounded-lg px-3 py-2 text-sm font-bold">Ver mi pedido ({unidades})</button><button type="button" aria-label="Cerrar aviso" onClick={()=>setToast(null)} className="!bg-transparent !text-white px-2 py-1">✕</button></div></div>}
  {enviando&&<div role="status" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"><div className="bg-white rounded-xl p-6 text-stone-900">Verificando pago de prueba…</div></div>}
  <header className="sticky top-0 z-20 bg-[#211e19] text-[#e8c779] px-4 py-3 text-center">
- <div className="max-w-6xl mx-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-between gap-2 [&>button]:min-w-0 [&>button]:whitespace-normal"><button type="button" onClick={inicio} aria-label="KUROKAZE - Volver al inicio de la carta" className="!bg-transparent !text-[#e8c779] !border-0 !p-0 col-span-2 sm:col-auto text-center cursor-pointer hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"><span className="block text-xs tracking-[0.4em]">黒風</span><span className="block text-xl sm:text-3xl font-bold tracking-widest">KUROKAZE</span></button>{qrId&&<button onClick={()=>{setVerSeguimiento(v=>!v);setVerOrden(false);window.scrollTo(0,0);}} className="!bg-stone-700 !text-[#e8c779] rounded-xl px-4 py-2">Mis pedidos ({clavesSeguimiento.length})</button>}{carta&&<button onClick={()=>{setVerSeguimiento(false);setVerOrden(v=>!v);setEdicion(null);setAviso('');window.scrollTo(0,0);}} className="!bg-[#e8c779] !text-stone-900 rounded-xl px-4 py-2 font-bold">Mi orden ({unidades}) · {soles(total)}</button>}</div>
+ <div className="max-w-6xl mx-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-between gap-2 [&>button]:min-w-0 [&>button]:whitespace-normal"><button type="button" onClick={inicio} aria-label="KUROKAZE - Volver al inicio de la carta" className="!bg-transparent !text-[#e8c779] !border-0 !p-0 col-span-2 sm:col-auto text-center cursor-pointer hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"><span className="block text-xs tracking-[0.4em]">黒風</span><span className="block text-xl sm:text-3xl font-bold tracking-widest">KUROKAZE</span></button>{qrId&&<button onClick={()=>{setVerPago(false);setVerSeguimiento(v=>!v);setVerOrden(false);window.scrollTo(0,0);}} className="!bg-stone-700 !text-[#e8c779] rounded-xl px-4 py-2">Mis pedidos ({clavesSeguimiento.length})</button>}{carta&&<button onClick={()=>{setVerPago(false);setVerSeguimiento(false);setVerOrden(v=>!v);setEdicion(null);setAviso('');window.scrollTo(0,0);}} className="!bg-[#e8c779] !text-stone-900 rounded-xl px-4 py-2 font-bold">Mi orden ({unidades}) · {soles(total)}</button>}</div>
  </header>
  <div className="max-w-6xl w-full min-w-0 mx-auto px-3 sm:px-8 py-6">
  {verSeguimiento&&qrId?<Seguimiento qrId={qrId} claves={clavesSeguimiento} volver={()=>setVerSeguimiento(false)}/>:<>
@@ -286,10 +295,23 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  <button onClick={inicio} className="rounded-xl bg-stone-900 text-white px-4 py-2">Inicio</button>
  <span className="rounded-full bg-[#e9dfcc] px-4 py-2 text-sm font-medium">Mesa {carta.mesa.codigo} · Piso {carta.mesa.piso}</span>
  </nav>
- <label className="block mb-5"><span className="sr-only">Buscar platos</span><input type="search" value={busqueda} onChange={e=>{setBusqueda(e.target.value);setCategoria(null);setDetalle(null);setVerOrden(false);setEdicion(null);setAviso('');}} placeholder="¿Qué se te antoja?" className="w-full rounded-xl border border-stone-300 !bg-white !text-stone-900 px-4 py-3"/></label>
+ <label className="block mb-5"><span className="sr-only">Buscar platos</span><input type="search" value={busqueda} onChange={e=>{setVerPago(false);setBusqueda(e.target.value);setCategoria(null);setDetalle(null);setVerOrden(false);setEdicion(null);setAviso('');}} placeholder="¿Qué se te antoja?" className="w-full rounded-xl border border-stone-300 !bg-white !text-stone-900 px-4 py-3"/></label>
  {falloGuardado&&<p role="status" className="mb-4 rounded-xl bg-amber-100 p-3 text-stone-900">No se pudo guardar el carrito en este navegador. Puedes seguir seleccionando productos, pero podrías perderlos al cerrar la página.</p>}
  {aviso&&<p role="status" className="mb-4 rounded-xl bg-[#e9dfcc] p-3 text-stone-900">{aviso}</p>}
- {verOrden?<section className="bg-white rounded-2xl p-5 sm:p-8"><h1 className="text-2xl font-bold !text-stone-900 !mb-8">Mi orden</h1>
+ {verPago?<section className="max-w-lg mx-auto space-y-5 text-left">
+  <button type="button" onClick={()=>setVerPago(false)} className="!bg-stone-900 !text-white rounded-xl px-4 py-3">← Volver a mi orden</button>
+  <div><p className="text-xs text-stone-600">Mi orden / Pago / Confirmación</p><h1 className="text-2xl font-bold !text-stone-900 mt-2">Método de pago</h1><p className="text-sm text-stone-600 mt-2">Elige cómo deseas pagar tu pedido.</p></div>
+  <div className="rounded-2xl bg-white p-4 sm:p-5 space-y-3"><p className="text-sm text-stone-600">Mesa {carta.mesa.codigo} · {unidades} unidades</p><div className="border-t border-stone-200 pt-3 flex flex-wrap justify-between gap-2 font-bold text-xl"><span>Total estimado</span><span>{soles(total)}</span></div></div>
+  <fieldset className="min-w-0 space-y-3"><legend className="sr-only">Selecciona tu método de pago</legend>
+   {opcionesPago.map(p=><label key={p.nombre} className={'flex items-center gap-3 rounded-xl border-2 bg-white p-4 min-w-0 '+(metodo===p.nombre?'border-[#b99a50]':'border-stone-200')+(p.nombre==='Efectivo'?' opacity-60':' cursor-pointer')}>
+    <span style={{backgroundColor:p.color}} className="shrink-0 w-11 h-11 rounded-lg flex items-center justify-center text-white font-bold">{p.sigla}</span>
+    <span className="flex-1 min-w-0"><span className="block font-bold">{p.nombre}</span><span className="block text-sm text-stone-600">{p.descripcion}{p.nombre==='Efectivo'?' · Próximamente':''}</span></span>
+    <input type="radio" name="metodoPago" value={p.nombre} checked={metodo===p.nombre} disabled={p.nombre==='Efectivo'} onChange={()=>setMetodo(p.nombre)} className="!w-5 !h-5 shrink-0 accent-[#b99a50]"/>
+   </label>)}
+  </fieldset>
+  <p className="rounded-xl bg-[#e9dfcc] p-4 text-sm leading-relaxed">Pago de prueba. No se cobrará dinero real ni se solicitarán datos bancarios.</p>
+  <button type="button" disabled={enviando} onClick={()=>void enviar()} className="w-full !bg-[#211e19] !text-[#e8c779] rounded-xl px-4 py-4 font-bold">Continuar con {metodo}</button>
+ </section>:verOrden?<section className="bg-white rounded-2xl p-5 sm:p-8"><h1 className="text-2xl font-bold !text-stone-900 !mb-8">Mi orden</h1>
  {!carrito.length&&<p>Tu carrito está vacío.</p>}
  {carrito.map((l,i)=>{const p=productos.find(x=>x.id===l.productoId);const cambioPrecio=p&&l.precioInicial!==undefined&&Math.round(p.precio*100)!==Math.round(l.precioInicial*100);return <div key={l.productoId+'|'+l.nota} className="border-b border-stone-200 py-6 grid gap-4 sm:grid-cols-[96px_1fr] text-left">
  <div className="w-24 rounded-xl overflow-hidden">{p?<Foto key={p.imagenUrl} producto={p}/>:<div className="aspect-[4/3] bg-stone-100 flex items-center justify-center text-xs text-stone-600">No disponible</div>}</div>
@@ -302,7 +324,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  </div></div>})}
  {carrito.length>0&&!error&&validacion.clave===claveValidacion&&validacion.error&&<p role="status" className="mt-4 rounded-xl bg-amber-100 p-4 text-amber-900">No se pudo comprobar el stock conjunto. Reintentaremos al actualizar la carta.</p>}
  <div className="pt-6 flex flex-col gap-5 items-stretch sm:items-end">{carrito.length>0&&<button onClick={()=>{if(window.confirm('¿Vaciar todo el carrito?')){setCarrito([]);setEdicion(null);setAviso('Carrito vacío');}}} className="!bg-stone-100 !text-red-700 rounded-lg px-4 py-2">Vaciar carrito</button>}
- <div className="w-full rounded-xl bg-[#f7f1e6] p-4 sm:p-5 flex flex-col gap-3 text-left"><p className="flex flex-wrap justify-between gap-2 text-xl font-bold"><span>Total estimado</span><span>{soles(total)}</span></p><p className="text-sm text-stone-600 leading-relaxed">Pago de prueba sin dinero real. El pedido confirmado se envía directamente a cocina. El carrito se guarda en este navegador durante cuatro horas desde el último cambio.</p>{carrito.length>0&&<button type="button" disabled={enviando} onClick={()=>void enviar()} className="w-full !bg-[#211e19] !text-[#e8c779] rounded-xl px-4 py-3 font-bold disabled:opacity-50">{enviando?'Enviando…':'Pagar pedido (prueba)'}</button>}</div><button onClick={()=>{setVerOrden(false);setEdicion(null);}} className="!bg-stone-900 !text-white rounded-xl px-4 py-3">Seguir agregando productos</button></div></section>:elegido?<section>
+ <div className="w-full rounded-xl bg-[#f7f1e6] p-4 sm:p-5 flex flex-col gap-3 text-left"><p className="flex flex-wrap justify-between gap-2 text-xl font-bold"><span>Total estimado</span><span>{soles(total)}</span></p><p className="text-sm text-stone-600 leading-relaxed">Pago de prueba sin dinero real. El pedido confirmado se envía directamente a cocina. El carrito se guarda en este navegador durante cuatro horas desde el último cambio.</p>{carrito.length>0&&<button type="button" disabled={enviando} onClick={()=>{setToast(null);setAviso('');setVerPago(true);window.scrollTo(0,0);}} className="w-full !bg-[#211e19] !text-[#e8c779] rounded-xl px-4 py-3 font-bold disabled:opacity-50">{enviando?'Enviando…':'Pagar pedido (prueba)'}</button>}</div><button onClick={()=>{setVerOrden(false);setEdicion(null);}} className="!bg-stone-900 !text-white rounded-xl px-4 py-3">Seguir agregando productos</button></div></section>:elegido?<section>
  <button onClick={()=>setDetalle(null)} className="mb-4 rounded-xl bg-stone-900 text-white px-4 py-2">← {categoria||busqueda.trim()?'Volver a productos':'Volver al inicio'}</button>
  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white rounded-2xl overflow-hidden">
  <Foto key={elegido.id+elegido.imagenUrl} producto={elegido}/>
