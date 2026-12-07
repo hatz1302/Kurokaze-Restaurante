@@ -194,13 +194,20 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
    const post=async(url:string,body:object)=>{
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
     const d=await r.json();
-    if(!r.ok)throw Error(d.message||'No se pudo verificar el pago');
+    if(!r.ok)throw Object.assign(Error(d.message||'No se pudo verificar el pago'),{status:r.status});
     return d;
    };
-   let d=await post(base,{clave,items});
+   let d;
+   try { d=await post(base,{clave,items}); } catch(e) {
+    if([400,404,409].includes((e as {status?:number}).status||0)) localStorage.removeItem(storageKey);
+    throw e;
+   }
    if(d.estado==='PENDIENTE'){
     const aprobado=window.confirm('Pago SIMULADO de '+soles(d.totalCentimos/100)+'. Aceptar: aprobar. Cancelar: rechazar.');
-    d=await post(base+(aprobado?'/confirmar':'/fallido'),aprobado?{clave}:{clave,resultado:'RECHAZADO'});
+    try { d=await post(base+(aprobado?'/confirmar':'/fallido'),aprobado?{clave}:{clave,resultado:'RECHAZADO'}); } catch(e) {
+     if((e as {status?:number}).status===409) d=await post(base+'/fallido',{clave,resultado:'RECHAZADO'});
+     else throw e;
+    }
    }
    if(d.estado==='CONFIRMADO'){
     localStorage.removeItem(claveCarrito(qrId));localStorage.removeItem(storageKey);
