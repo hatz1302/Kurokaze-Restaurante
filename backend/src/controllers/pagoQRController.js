@@ -173,4 +173,23 @@ async function cerrar(req,res){
   }catch(e){res.status(e.status||500).json({message:e.status?e.message:'No se pudo cerrar la atención'});}
   finally{if(session)await session.endSession();}
 }
-module.exports={iniciar,finalizarFallido,confirmar,entregar,cerrar};
+async function seguimiento(req,res){
+  res.set('Cache-Control','no-store');
+  const {qrId}=req.params;
+  const {claves}=req.body||{};
+  if(!Array.isArray(claves)||claves.length<1||claves.length>30||claves.some(k=>typeof k!=='string'||!/^[a-zA-Z0-9_-]{32,80}$/.test(k)))return res.status(400).json({message:'Claves inválidas'});
+  try{
+    const mesa=await Mesa.findOne({qrId}).select('_id').lean();
+    if(!mesa)return res.status(404).json({message:'Mesa no encontrada'});
+    const pagos=await Intento.find({mesa:mesa._id,clave:{$in:claves},estado:'CONFIRMADO'}).select('+clave ordenConfirmada totalCentimos createdAt').lean();
+    const Orden=require('../models/Orden');
+    const ordenes=await Orden.find({_id:{$in:pagos.map(p=>p.ordenConfirmada)},origen:'QR'}).select('codigo estado items entregadoEn cerradoEn listaEn').lean();
+    const mapa=new Map(ordenes.map(o=>[String(o._id),o]));
+    return res.json({pedidos:pagos.flatMap(p=>{
+      const o=mapa.get(String(p.ordenConfirmada));
+      if(!o)return [];
+      return [{id:String(o._id),codigo:o.codigo,estado:o.entregadoEn?'ENTREGADO':o.estado==='LISTO'?'LISTO':o.estado==='EN_COCINA'?'EN_PREPARACION':'CONFIRMADO',items:o.items.map(i=>({nombre:i.nombre,cantidad:i.cantidad,nota:i.nota})),totalCentimos:p.totalCentimos,fecha:p.createdAt,cerrado:!!o.cerradoEn}];
+    })});
+  }catch{return res.status(500).json({message:'No se pudo consultar el seguimiento'});}
+}
+module.exports={iniciar,finalizarFallido,confirmar,entregar,cerrar,seguimiento};
