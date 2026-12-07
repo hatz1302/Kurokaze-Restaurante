@@ -2,12 +2,14 @@ const { createHash } = require('node:crypto');
 const Mesa = require('../models/Mesa');
 const Producto = require('../models/Producto');
 const Intento = require('../models/IntentoPagoQR');
-const resumen = p => ({id:p.id,estado:p.estado,totalCentimos:p.totalCentimos,venceEn:p.venceEn,esPrueba:p.esPrueba,ordenId:p.ordenConfirmada});
+const METODOS = ['Yape', 'Plin', 'Tarjeta', 'Efectivo'];
+const resumen = p => ({metodo:p.metodo||null,id:p.id,estado:p.estado,totalCentimos:p.totalCentimos,venceEn:p.venceEn,esPrueba:p.esPrueba,ordenId:p.ordenConfirmada});
 async function iniciar(req,res){
   res.set('Cache-Control','no-store');
   if(process.env.NODE_ENV!=='development'||process.env.PAGOS_SIMULADOS!=='true')return res.status(503).json({message:'Checkout de prueba deshabilitado'});
   const {qrId}=req.params;
-  const {clave,items}=req.body||{};
+  const {clave,items,metodo}=req.body||{};
+  if(metodo!==undefined&&!METODOS.includes(metodo))return res.status(400).json({message:'Método de pago inválido'});
   if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(qrId))return res.status(404).json({message:'QR inválido'});
   if(typeof clave!=='string'||!/^[a-zA-Z0-9_-]{32,80}$/.test(clave)||!Array.isArray(items)||!items.length||items.length>200)return res.status(400).json({message:'Solicitud inválida'});
   const lineas=[], cantidades=new Map(), vistas=new Set();
@@ -25,7 +27,7 @@ async function iniciar(req,res){
     const mesa=await Mesa.findOne({qrId,activo:{$ne:false}}).lean();
     if(!mesa)return res.status(404).json({message:'Mesa no disponible'});
     const filtro={mesa:mesa._id,clave};
-    const repetir=p=>p.huella===huella?res.status(200).json(resumen(p)):res.status(409).json({message:'Clave reutilizada'});
+    const repetir=p=>p.huella===huella&&(p.metodo||null)===(metodo||null)?res.status(200).json(resumen(p)):res.status(409).json({message:'Clave reutilizada'});
     const previo=await Intento.findOne(filtro).select('+huella');
     if(previo)return repetir(previo);
     const productos=await Producto.find({_id:{$in:[...cantidades.keys()]},activo:true,disponible:true}).lean();
@@ -40,7 +42,7 @@ async function iniciar(req,res){
     }
     if(!Number.isSafeInteger(totalCentimos)||totalCentimos<=0)return res.status(400).json({message:'Total inválido'});
     try{
-      const p=await Intento.create({...filtro,huella,ordenObservada:mesa.ordenActiva||null,items:lineas,totalCentimos,venceEn:new Date(Date.now()+10*60*1000)});
+      const p=await Intento.create({...filtro,huella,metodo,ordenObservada:mesa.ordenActiva||null,items:lineas,totalCentimos,venceEn:new Date(Date.now()+10*60*1000)});
       return res.status(201).json(resumen(p));
     }catch(e){
       if(e.code===11000){const p=await Intento.findOne(filtro).select('+huella');if(p)return repetir(p);}
@@ -88,6 +90,7 @@ async function confirmar(req,res){
       if(!p)throw fallo('Intento no encontrado',404);
       if(p.estado!=='PENDIENTE')return {p};
       if(p.venceEn<=new Date()){p.estado='VENCIDO';await p.save({session});return {p};}
+      if(p.metodo==='Efectivo')throw fallo('El pago en efectivo requiere confirmación del personal autorizado',403);
       const ancla=mesa.ordenActiva;
       if(String(ancla||'')!==String(p.ordenObservada||''))throw fallo('La atención cambió; inicia un nuevo pago');
       if(ancla){
@@ -110,7 +113,7 @@ async function confirmar(req,res){
       const registro=await descontarStock({items,ordenId:orden._id,responsable,claveOperacion:orden.id,session});
       const pago=require('../services/pagoSimuladoService').simularPago({montoCentimos:p.totalCentimos});
       orden.stockConfirmado={...registro,confirmadoEn:new Date()};
-      orden.pagoDigital={referencia:pago.referencia,montoCentimos:p.totalCentimos,esPrueba:true,verificadoEn:new Date()};
+      orden.pagoDigital={metodo:p.metodo,referencia:pago.referencia,montoCentimos:p.totalCentimos,esPrueba:true,verificadoEn:new Date()};
       await orden.save({session});
       const m=await Mesa.findOneAndUpdate({_id:mesa._id,estado:mesa.estado,ordenActiva:ancla||null,activo:{$ne:false}},{$set:{estado:'Ocupada',ordenActiva:ancla||orden._id},$inc:{__v:1}},{session,returnDocument:'after'});
       if(!m)throw fallo('Mesa modificada');
@@ -181,14 +184,14 @@ async function seguimiento(req,res){
   try{
     const mesa=await Mesa.findOne({qrId}).select('_id').lean();
     if(!mesa)return res.status(404).json({message:'Mesa no encontrada'});
-    const pagos=await Intento.find({mesa:mesa._id,clave:{$in:claves},estado:'CONFIRMADO'}).select('+clave ordenConfirmada totalCentimos createdAt').lean();
+    const pagos=await Intento.find({mesa:mesa._id,clave:{$in:claves},estado:'CONFIRMADO'}).select('+clave ordenConfirmada totalCentimos createdAt metodo').lean();
     const Orden=require('../models/Orden');
     const ordenes=await Orden.find({_id:{$in:pagos.map(p=>p.ordenConfirmada)},origen:'QR'}).select('codigo estado items entregadoEn cerradoEn listaEn').lean();
     const mapa=new Map(ordenes.map(o=>[String(o._id),o]));
     return res.json({pedidos:pagos.flatMap(p=>{
       const o=mapa.get(String(p.ordenConfirmada));
       if(!o)return [];
-      return [{id:String(o._id),codigo:o.codigo,estado:o.entregadoEn?'ENTREGADO':o.estado==='LISTO'?'LISTO':o.estado==='EN_COCINA'?'EN_PREPARACION':'CONFIRMADO',items:o.items.map(i=>({nombre:i.nombre,cantidad:i.cantidad,nota:i.nota})),totalCentimos:p.totalCentimos,fecha:p.createdAt,cerrado:!!o.cerradoEn}];
+      return [{id:String(o._id),codigo:o.codigo,estado:o.entregadoEn?'ENTREGADO':o.estado==='LISTO'?'LISTO':o.estado==='EN_COCINA'?'EN_PREPARACION':'CONFIRMADO',items:o.items.map(i=>({nombre:i.nombre,cantidad:i.cantidad,nota:i.nota})),totalCentimos:p.totalCentimos,metodo:p.metodo||null,fecha:p.createdAt,cerrado:!!o.cerradoEn}];
     })});
   }catch{return res.status(500).json({message:'No se pudo consultar el seguimiento'});}
 }
