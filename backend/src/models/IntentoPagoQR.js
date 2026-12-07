@@ -16,6 +16,7 @@ const schema = new Schema({
   totalCentimos: {type:Number, required:true, min:1, validate:Number.isSafeInteger},
   venceEn: {type:Date, required:true},
   estado: {type:String, enum:['PENDIENTE','CONFIRMADO','RECHAZADO','VENCIDO'], default:'PENDIENTE'},
+  metodo: {type:String, enum:['Yape','Plin','Tarjeta','Efectivo']},
   referenciaPago: {type:String},
   esPrueba: {type:Boolean, required:true, default:true},
   ordenConfirmada: {type:Schema.Types.ObjectId, ref:'Orden', default:null}
