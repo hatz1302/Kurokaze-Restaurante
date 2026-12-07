@@ -71,11 +71,27 @@ async function finalizarFallido(req,res){
   }catch{return res.status(500).json({message:'No se pudo finalizar el intento'});}
 }
 async function confirmar(req,res){
+  return confirmarIntento(req,res,false);
+}
+async function confirmarEfectivo(req,res){
+  if(!['Cajero','Admin'].includes(req.usuario?.rol))return res.status(403).json({message:'Acceso denegado'});
+  if(!/^[a-f0-9]{24}$/i.test(req.params.id)||req.body?.recibido!==true)return res.status(400).json({message:'Confirma la recepción del efectivo de prueba'});
+  return confirmarIntento(req,res,true);
+}
+async function listarEfectivo(req,res){
+  res.set('Cache-Control','no-store');
+  if(process.env.NODE_ENV!=='development'||process.env.PAGOS_SIMULADOS!=='true')return res.status(503).json({message:'Checkout de prueba deshabilitado'});
+  try{
+    const pagos=await Intento.find({metodo:'Efectivo',estado:'PENDIENTE',venceEn:{$gt:new Date()}}).select('mesa items totalCentimos venceEn createdAt').populate('mesa','codigo activo').sort({createdAt:1}).limit(100).lean();
+    return res.json(pagos.filter(p=>p.mesa&&p.mesa.activo!==false).map(p=>({id:String(p._id),mesa:p.mesa.codigo,items:p.items.map(i=>({nombre:i.nombre,cantidad:i.cantidad,nota:i.nota})),totalCentimos:p.totalCentimos,venceEn:p.venceEn,fecha:p.createdAt})));
+  }catch{return res.status(500).json({message:'No se pudieron consultar los pagos en efectivo'});}
+}
+async function confirmarIntento(req,res,efectivo){
   res.set('Cache-Control','no-store');
   if(process.env.NODE_ENV!=='development'||process.env.PAGOS_SIMULADOS!=='true')return res.status(503).json({message:'Checkout de prueba deshabilitado'});
   const {qrId}=req.params;
   const {clave}=req.body||{};
-  if(typeof clave!=='string'||!/^[a-zA-Z0-9_-]{32,80}$/.test(clave))return res.status(400).json({message:'Clave inválida'});
+  if(!efectivo&&(typeof clave!=='string'||!/^[a-zA-Z0-9_-]{32,80}$/.test(clave)))return res.status(400).json({message:'Clave inválida'});
   const mongoose=require('mongoose');
   const Orden=require('../models/Orden');
   const {descontarStock}=require('../services/stockService');
@@ -84,13 +100,15 @@ async function confirmar(req,res){
   try{
     session=await mongoose.startSession();
     const r=await session.withTransaction(async()=>{
-      const mesa=await Mesa.findOne({qrId,activo:{$ne:false}}).session(session);
+      const solicitud=efectivo?await Intento.findOne({_id:req.params.id,metodo:'Efectivo'}).session(session):null;
+      if(efectivo&&!solicitud)throw fallo('Solicitud no encontrada',404);
+      const mesa=await Mesa.findOne(efectivo?{_id:solicitud.mesa,activo:{$ne:false}}:{qrId,activo:{$ne:false}}).session(session);
       if(!mesa)throw fallo('Mesa no disponible',404);
-      const p=await Intento.findOne({mesa:mesa._id,clave}).session(session);
+      const p=efectivo?solicitud:await Intento.findOne({mesa:mesa._id,clave}).session(session);
       if(!p)throw fallo('Intento no encontrado',404);
       if(p.estado!=='PENDIENTE')return {p};
       if(p.venceEn<=new Date()){p.estado='VENCIDO';await p.save({session});return {p};}
-      if(p.metodo==='Efectivo')throw fallo('El pago en efectivo requiere confirmación del personal autorizado',403);
+      if(p.metodo==='Efectivo'&&!efectivo)throw fallo('El pago en efectivo requiere confirmación del personal autorizado',403);
       const ancla=mesa.ordenActiva;
       if(String(ancla||'')!==String(p.ordenObservada||''))throw fallo('La atención cambió; inicia un nuevo pago');
       if(ancla){
@@ -106,10 +124,10 @@ async function confirmar(req,res){
       const orden=new Orden({codigo:'QR-'+p.id,mesaCodigo:mesa.codigo,origen:'QR',items,total:p.totalCentimos/100,estado:'EN_COCINA'});
       orden.atencionQR=ancla||orden._id;
       // Actor técnico explícito, configurado por administración; nunca elegido por el cliente.
-      const responsable=process.env.QR_RESPONSABLE_ID;
+      const responsable=efectivo?req.usuario.id:process.env.QR_RESPONSABLE_ID;
       if(!/^[a-f0-9]{24}$/i.test(responsable||''))throw fallo('Falta configurar responsable técnico QR',503);
       const usuario=await require('../models/Usuario').findById(responsable).session(session);
-      if(!usuario||usuario.activo===false||usuario.rol!=='Admin')throw fallo('Responsable técnico QR inválido',503);
+      if(!usuario||usuario.activo===false||!(efectivo?['Cajero','Admin']:['Admin']).includes(usuario.rol))throw fallo('Responsable técnico QR inválido',503);
       const registro=await descontarStock({items,ordenId:orden._id,responsable,claveOperacion:orden.id,session});
       const pago=require('../services/pagoSimuladoService').simularPago({montoCentimos:p.totalCentimos});
       orden.stockConfirmado={...registro,confirmadoEn:new Date()};
@@ -195,4 +213,4 @@ async function seguimiento(req,res){
     })});
   }catch{return res.status(500).json({message:'No se pudo consultar el seguimiento'});}
 }
-module.exports={iniciar,finalizarFallido,confirmar,entregar,cerrar,seguimiento};
+module.exports={iniciar,finalizarFallido,confirmar,confirmarEfectivo,listarEfectivo,entregar,cerrar,seguimiento};
