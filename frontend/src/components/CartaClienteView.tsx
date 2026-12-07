@@ -137,6 +137,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  },[qrId,carrito]);
  const [enviando,setEnviando]=useState(false);
  const [verPago,setVerPago]=useState(false);
+ const [simulacion,setSimulacion]=useState<{metodo:MetodoPago|null;totalCentimos:number}|null>(null);
  const [metodo,setMetodo]=useState<MetodoPago>('Yape');
  const bloqueo=useRef(false);
  const [cantidad,setCantidad]=useState(1);
@@ -236,7 +237,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   setEdicion(null);setAviso('Comentario actualizado');
  }
  const impedimento=!!error||!carrito.length||conflictos.length>0||carrito.some(l=>{const p=productos.find(x=>x.id===l.productoId);return !p||acumuladas(l.productoId)>limite(p)||(l.precioInicial!==undefined&&l.precioInicial!==p.precio);});
- async function enviar(){
+ async function enviar(resultado?:'APROBADO'|'RECHAZADO'|'VENCIDO'){
   if(bloqueo.current||!qrId)return;
   const storageKey='kurokaze:checkout:v1:'+qrId;
   bloqueo.current=true;setEnviando(true);
@@ -260,19 +261,21 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
     throw e;
    }
    if(d.estado==='PENDIENTE'){
-    const aprobado=window.confirm('Pago SIMULADO de '+soles(d.totalCentimos/100)+'. Aceptar: aprobar. Cancelar: rechazar.');
-    try { d=await post(base+(aprobado?'/confirmar':'/fallido'),aprobado?{clave}:{clave,resultado:'RECHAZADO'}); } catch(e) {
+    if(!resultado){setSimulacion({metodo:d.metodo||null,totalCentimos:d.totalCentimos});return;}
+    const aprobado=resultado==='APROBADO';
+    try { d=await post(base+(aprobado?'/confirmar':'/fallido'),aprobado?{clave}:{clave,resultado}); } catch(e) {
      if((e as {status?:number}).status===409) d=await post(base+'/fallido',{clave,resultado:'RECHAZADO'});
      else throw e;
     }
    }
    if(d.estado==='CONFIRMADO'){
+    setSimulacion(null);
     const claves=[...new Set([...recuperarClaves(qrId),clave as string])].slice(-30);
     localStorage.setItem(claveSeguimiento(qrId),JSON.stringify(claves));setClavesSeguimiento(claves);setVerSeguimiento(true);setVerPago(false);setVerOrden(false);window.scrollTo(0,0);
     localStorage.removeItem(claveCarrito(qrId));localStorage.removeItem(storageKey);
     setCarrito([]);setEdicion(null);setAviso('Pago de prueba confirmado. Tu pedido fue enviado a cocina.');
    }else if(['RECHAZADO','VENCIDO'].includes(d.estado)){
-    localStorage.removeItem(storageKey);setAviso('Pago '+d.estado.toLowerCase()+'. Conservamos tu carrito.');
+    setSimulacion(null);localStorage.removeItem(storageKey);setAviso('Pago '+d.estado.toLowerCase()+'. Conservamos tu carrito.');
    }else throw Error('Resultado pendiente');
   }catch(e){setAviso((e instanceof Error?e.message:'No se pudo verificar el pago')+'. Reintenta para recuperar el mismo intento.');}
   finally{bloqueo.current=false;setEnviando(false);}
@@ -281,6 +284,12 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  function abrirCategoria(cat:string){setCategoria(cat);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
  return <main className="min-h-screen w-full min-w-0 max-w-full bg-[#f7f1e6] text-stone-900 [overflow-wrap:anywhere]">
  {toast&&!enviando&&!verSeguimiento&&<div className="fixed bottom-4 inset-x-3 z-40 mx-auto max-w-sm rounded-2xl bg-[#211e19] text-white p-4 shadow-xl text-left"><div role="status"><p className="font-bold text-emerald-300">✓ ¡Agregado al carrito!</p><p className="text-sm">{toast.nombre} × {toast.cantidad}</p></div><div className="flex flex-wrap items-center justify-between gap-2 mt-2"><button type="button" onClick={()=>{setToast(null);setVerSeguimiento(false);setVerOrden(true);setEdicion(null);window.scrollTo(0,0);}} className="!bg-[#e8c779] !text-stone-900 rounded-lg px-3 py-2 text-sm font-bold">Ver mi pedido ({unidades})</button><button type="button" aria-label="Cerrar aviso" onClick={()=>setToast(null)} className="!bg-transparent !text-white px-2 py-1">✕</button></div></div>}
+ {simulacion&&!enviando&&<div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-6"><section role="dialog" aria-modal="true" aria-labelledby="simulacion-titulo" className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-[#f7f1e6] p-5 sm:p-7 text-left space-y-5 shadow-xl">
+  <div className="space-y-2"><p className="text-xs font-bold uppercase tracking-widest text-stone-600">Entorno de prueba</p><h2 id="simulacion-titulo" className="text-2xl font-bold !text-stone-900">Pago con {simulacion.metodo||'simulador'}</h2><p className="text-sm text-stone-600">No se realizará ningún cobro real.</p></div>
+  <div className="rounded-xl bg-white p-5 space-y-3"><p className="text-sm text-stone-600">Importe validado por el servidor</p><p className="text-3xl font-bold">{soles(simulacion.totalCentimos/100)}</p><p className="text-sm text-stone-600">{simulacion.metodo==='Tarjeta'?'Tarjeta ficticia de prueba · •••• 0000':'Simulación de billetera digital. No escanees ni transfieras dinero.'}</p></div>
+  {aviso&&<p role="alert" className="rounded-xl bg-amber-100 p-3 text-sm">{aviso}</p>}
+  <div className="grid gap-3"><button autoFocus type="button" onClick={()=>void enviar('APROBADO')} className="w-full !bg-[#211e19] !text-[#e8c779] rounded-xl px-4 py-4 font-bold">Simular pago aprobado</button><button type="button" onClick={()=>void enviar('RECHAZADO')} className="w-full !bg-white !text-red-700 border border-stone-300 rounded-xl px-4 py-3">Simular rechazo</button><button type="button" onClick={()=>void enviar('VENCIDO')} className="w-full !bg-white !text-stone-700 border border-stone-300 rounded-xl px-4 py-3">Simular vencimiento</button><button type="button" onClick={()=>setSimulacion(null)} className="w-full !bg-transparent !text-stone-700 px-4 py-3">Volver sin finalizar el intento</button></div>
+ </section></div>}
  {enviando&&<div role="status" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"><div className="bg-white rounded-xl p-6 text-stone-900">Verificando pago de prueba…</div></div>}
  <header className="sticky top-0 z-20 bg-[#211e19] text-[#e8c779] px-4 py-3 text-center">
  <div className="max-w-6xl mx-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-between gap-2 [&>button]:min-w-0 [&>button]:whitespace-normal"><button type="button" onClick={inicio} aria-label="KUROKAZE - Volver al inicio de la carta" className="!bg-transparent !text-[#e8c779] !border-0 !p-0 col-span-2 sm:col-auto text-center cursor-pointer hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"><span className="block text-xs tracking-[0.4em]">黒風</span><span className="block text-xl sm:text-3xl font-bold tracking-widest">KUROKAZE</span></button>{qrId&&<button onClick={()=>{setVerPago(false);setVerSeguimiento(v=>!v);setVerOrden(false);window.scrollTo(0,0);}} className="!bg-stone-700 !text-[#e8c779] rounded-xl px-4 py-2">Mis pedidos ({clavesSeguimiento.length})</button>}{carta&&<button onClick={()=>{setVerPago(false);setVerSeguimiento(false);setVerOrden(v=>!v);setEdicion(null);setAviso('');window.scrollTo(0,0);}} className="!bg-[#e8c779] !text-stone-900 rounded-xl px-4 py-2 font-bold">Mi orden ({unidades}) · {soles(total)}</button>}</div>
