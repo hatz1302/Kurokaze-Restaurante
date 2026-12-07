@@ -34,6 +34,7 @@ const ordenSchema = new mongoose.Schema({
   atencionQR: { type: mongoose.Schema.Types.ObjectId, ref: 'Orden', index: true },
   origen: { type: String, enum: ['TRADICIONAL','QR'], default: 'TRADICIONAL' },
   pagoDigital: {
+    metodo: { type: String, enum: ['Yape', 'Plin', 'Tarjeta', 'Efectivo'] },
     referencia: String,
     montoCentimos: { type: Number, min: 0, validate: Number.isSafeInteger },
     esPrueba: Boolean,
