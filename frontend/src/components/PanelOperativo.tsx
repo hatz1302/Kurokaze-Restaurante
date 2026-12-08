@@ -87,6 +87,47 @@ interface PanelOperativoProps {
   vista: 'mesas' | 'cocina' | 'caja' | 'admin';
 }
 
+type SolicitudEfectivo = {id:string;mesa:string;items:{nombre:string;cantidad:number;nota?:string}[];totalCentimos:number;venceEn:string};
+function PagosEfectivo({token}:{token:string}){
+ const [pagos,setPagos]=useState<SolicitudEfectivo[]>([]);
+ const [error,setError]=useState('');
+ const [seleccion,setSeleccion]=useState<string|null>(null);
+ const [ocupado,setOcupado]=useState(false);
+ const bloqueo=useRef(false);
+ const cargar=useCallback(async(signal?:AbortSignal)=>{
+  try{
+   const r=await fetch(API_URL+'/pagos-qr/efectivo',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal});
+   if(!r.ok)throw Error('No se pudieron consultar las solicitudes');
+   const datos=await r.json();if(!signal?.aborted){setPagos(datos);setError('');}
+  }catch(e){if(!signal?.aborted)setError(e instanceof Error?e.message:'Error de conexión');}
+ },[token]);
+ useEffect(()=>{
+  const c=new AbortController();let timer:number;
+  async function consultar(){await cargar(c.signal);if(!c.signal.aborted)timer=window.setTimeout(consultar,5000);}
+  void consultar();return()=>{c.abort();window.clearTimeout(timer);};
+ },[cargar]);
+ async function confirmar(id:string){
+  if(bloqueo.current)return;bloqueo.current=true;setOcupado(true);
+  try{
+   const r=await fetch(API_URL+'/pagos-qr/efectivo/'+id+'/confirmar',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({recibido:true})});
+   const d=await r.json();if(!r.ok||d.estado!=='CONFIRMADO')throw Error(d.message||'El pago no fue confirmado');
+   setSeleccion(null);await cargar();
+  }catch(e){setError(e instanceof Error?e.message:'No se pudo confirmar');}
+  finally{bloqueo.current=false;setOcupado(false);}
+ }
+ return <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-5 space-y-4 print:hidden">
+  <div className="flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">Pagos QR en efectivo</h3><p className="text-sm text-neutral-400">Operaciones de prueba · Actualización cada 5 segundos</p></div><span className="rounded-full bg-amber-500/15 text-amber-300 px-3 py-1">{pagos.length} pendientes</span></div>
+  {error&&<p role="alert" className="text-amber-300 text-sm">{error}</p>}
+  {!pagos.length&&<p className="text-sm text-neutral-400">No hay solicitudes pendientes.</p>}
+  <div className="grid gap-3 lg:grid-cols-2">{pagos.map(p=><article key={p.id} className="rounded-xl border border-white/10 p-4 space-y-3 min-w-0">
+   <div className="flex flex-wrap justify-between gap-2"><strong>Mesa {p.mesa}</strong><strong>{money(p.totalCentimos/100)}</strong></div>
+   <p className="text-xs text-neutral-400">Vence a las {new Date(p.venceEn).toLocaleTimeString('es-PE')}</p>
+   <div className="space-y-2 border-y border-white/10 py-3">{p.items.map((i,j)=><div key={j} className="break-words"><p>{i.cantidad} × {i.nombre}</p>{i.nota&&<p className="text-xs text-neutral-400">{i.nota}</p>}</div>)}</div>
+   {seleccion===p.id?<div className="space-y-3"><p>¿Confirmas la recepción de {money(p.totalCentimos/100)} en efectivo de prueba?</p><button disabled={ocupado} onClick={()=>void confirmar(p.id)} className="w-full rounded-xl bg-emerald-700 px-4 py-3 text-white">Sí, confirmar recepción</button><button disabled={ocupado} onClick={()=>setSeleccion(null)} className="w-full rounded-xl border border-white/10 px-4 py-2">Volver</button></div>:<button disabled={ocupado||!!error} onClick={()=>setSeleccion(p.id)} className="w-full rounded-xl bg-amber-500 px-4 py-3 !text-stone-900 font-bold">Confirmar pago recibido</button>}
+  </article>)}</div>
+ </section>;
+}
+
 export function PanelOperativo({ vista }: PanelOperativoProps) {
   const navigate = useNavigate();
   const token = obtenerToken();
@@ -877,6 +918,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
             </div>
           )}
 
+          {mostrarCaja && token && (rol==='Cajero'||rol==='Admin') && <PagosEfectivo token={token}/>}
           {mostrarCaja && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 space-y-4 print:hidden">
               <div className="flex items-center justify-between">
