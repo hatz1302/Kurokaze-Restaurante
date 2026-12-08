@@ -397,7 +397,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  </div></section>}
  </>}
  </>}
- {qrId&&carta&&<KuroChat api={API} qrId={qrId} products={productos} hidden={!!error||pagoPendiente||enviando||!!simulacion||verPago||verOrden||verSeguimiento||!!detalle} onSelect={abrirProducto}/>}
+ {qrId&&carta&&<KuroChat api={API} qrId={qrId} products={productos} hidden={!!error||pagoPendiente||enviando||!!simulacion||verPago||verSeguimiento} onSelect={id=>{setVerOrden(false);abrirProducto(id)}}/>}
  </div><footer className="text-center text-sm text-stone-600 p-6">KUROKAZE · Gracias por tu visita</footer>
  </div></main>;
 }
