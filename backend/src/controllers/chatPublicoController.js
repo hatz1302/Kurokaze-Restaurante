@@ -1,6 +1,7 @@
 const Mesa=require('../models/Mesa');
 const {catalogo}=require('../services/catalogoPublico');
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const words=s=>norm(s).replace(/[^a-z0-9]+/g,' ').trim();
 const valid=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=100000;
 async function ai(path,body){
  const r=await fetch('http://127.0.0.1:8000'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(5000)});
@@ -33,6 +34,17 @@ async function chat(req,res){
  if(c.preferencia.startsWith('restriccion:'))return reply('Confirma tu restricción con el personal antes de elegir.','preferencias');
  let p;try{p=await ai('/predict',{texto});}catch{return reply('Mi asistente está temporalmente desconectado. Puedes usar la carta normalmente.','no_disponible',[],{iaDisponible:false});}
  const i=p.intencion,meta={iaDisponible:true,confianza:p.confianza};
+ const q=words(texto),more=/\b(otras opciones|mas opciones|otra opcion|algo mas)\b/.test(q);
+ const category=categories.find(k=>(' '+q+' ').includes(' '+words(k)+' '));
+ if(category)c.categoria=category;
+ const eligibleNow=products.filter(p=>p.disponible&&p.limitePedido>0&&(c.presupuesto===null||p.precio<=c.presupuesto)&&(c.categoria===null||p.categoria===c.categoria));
+ const cards=(list,intent)=>{c.vistos=list.map(p=>p.id);return reply(list.length?'Estas opciones de nuestra carta: '+list.map(p=>p.nombre+' (S/ '+p.precio.toFixed(2)+')').join(', ')+'.':'No hay más opciones disponibles con esos filtros.',intent,list,meta);};
+ if(/\b(cine|pelicula|comprar un gato|chiste)\b/.test(q))return reply('Solo puedo ayudarte con la carta del restaurante.','fuera_de_contexto',[],meta);
+ if(/\b(mas caros?|mas caras?|mayor precio|mas baratos?|mas baratas?|menor precio)\b/.test(q)){const asc=/barat|menor/.test(q);return cards(eligibleNow.slice().sort((a,b)=>asc?a.precio-b.precio:b.precio-a.precio).slice(0,3),'precio');}
+ const direct=products.filter(p=>words(p.nombre).length>2&&(' '+q+' ').includes(' '+words(p.nombre)+' '));
+ const partial=direct.length?direct:products.filter(p=>{const name=words(p.nombre);const term=q.replace(/^(tienes|tienen|hay|venden|quiero|quisiera|cuanto cuesta)\s+/,'').trim();return term.length>=4&&(' '+name+' ').includes(' '+term+' ');});
+ if(partial.length&&!category&&!more){return reply(partial.slice(0,5).map(p=>p.nombre+' — S/ '+p.precio.toFixed(2)+' · '+(p.disponible&&p.limitePedido>0?'Disponible':'No disponible')+(/ingrediente|contiene|lleva/.test(q)?' · '+(p.descripcion||'Sin descripción')+'. Confirma con el personal.':'')).join('\n'),'disponibilidad',partial.slice(0,5),meta);}
+ if(more||category&&(/^(quiero |otras opciones de )/.test(q)||q===words(category))){const seen=more&&Array.isArray(contexto?.vistos)?contexto.vistos.slice(0,30):[];const list=eligibleNow.filter(p=>!seen.includes(p.id)).slice(0,3);c.vistos=[...seen,...list.map(p=>p.id)].slice(-30);return reply(list.length?'Estas opciones de nuestra carta: '+list.map(p=>p.nombre+' (S/ '+p.precio.toFixed(2)+')').join(', ')+'.':'No hay más opciones disponibles con esos filtros.','recomendacion',list,meta);}
  if(p.requiere_aclaracion)return reply('¿Qué plato buscas o cuánto deseas gastar?','aclaracion',[],meta);
  if(i==='saludo')return reply('¡Hola! Soy Kuro, tu mozo virtual. ¿Qué te provoca?',i,[],meta);
  if(i==='despedida')return reply('¡Gracias por visitarnos! Buen provecho.',i,[],meta);
@@ -50,6 +62,7 @@ async function chat(req,res){
  let selected=(ranked.recomendaciones||[]).map(p=>ids.get(p.id)).filter(Boolean).slice(0,3);
  if(!selected.length&&i==='presupuesto'&&!c.preferencia)selected=eligible.slice().sort((a,b)=>a.precio-b.precio).slice(0,3);
  if(!selected.length)return reply('No encontré coincidencias claras. ¿Qué sabor prefieres?',i,[],meta);
+ c.vistos=selected.map(p=>p.id);
  return reply('Estas opciones podrían interesarte: '+selected.map(p=>p.nombre+' (S/ '+p.precio.toFixed(2)+')').join(', ')+'.',i,selected,meta);
  }catch{return res.status(500).json({message:'No se pudo consultar el asistente'});}
 }
