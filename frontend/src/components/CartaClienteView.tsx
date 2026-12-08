@@ -135,6 +135,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
    return ()=>window.clearTimeout(timer);
   }
  },[qrId,carrito]);
+ const [pagoPendiente,setPagoPendiente]=useState(()=>{try{return !!localStorage.getItem('kurokaze:checkout:v1:'+qrId);}catch{return false;}});
  const [enviando,setEnviando]=useState(false);
  const [verPago,setVerPago]=useState(false);
  const [simulacion,setSimulacion]=useState<{metodo:MetodoPago|null;totalCentimos:number;venceEn:number}|null>(null);
@@ -210,6 +211,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  const restantes=elegido?Math.max(0,limite(elegido)-acumuladas(elegido.id)):0;
  function abrirProducto(id:string){setDetalle(id);setCantidad(1);setNota('');setAviso('');setVerOrden(false);window.scrollTo(0,0);}
  function agregar(p:Producto,n:number,comentario:string){
+  if(pagoPendiente||bloqueo.current)return;
   if(error||!p.disponible||!Number.isInteger(n)||n<1||n>99)return;
   const limpia=comentario.trim().slice(0,250);
   const acumulado=carrito.filter(l=>l.productoId===p.id).reduce((s,l)=>s+l.cantidad,0);
@@ -226,6 +228,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   setCantidad(1);setNota('');
  }
  function ajustar(i:number,delta:number){
+  if(pagoPendiente||bloqueo.current)return;
   setCarrito(prev=>{
    const l=prev[i];if(!l||l.cantidad+delta<1)return prev;
    const p=productos.find(x=>x.id===l.productoId);
@@ -234,6 +237,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   });
  }
  function guardarNota(i:number){
+  if(pagoPendiente||bloqueo.current)return;
   const limpia=notaEdicion.trim().slice(0,250);
   setCarrito(prev=>{
    const l=prev[i];if(!l)return prev;
@@ -255,7 +259,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
    const clave=pendiente?.clave||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
    const metodoIntento=pendiente?pendiente.metodo:metodo;
    if(pendiente&&opcionesPago.some(o=>o.nombre===metodoIntento))setMetodo(metodoIntento);
-   localStorage.setItem(storageKey,JSON.stringify({clave,items,metodo:metodoIntento}));
+   localStorage.setItem(storageKey,JSON.stringify({clave,items,metodo:metodoIntento}));setPagoPendiente(true);
    const base=API+'/publico/carta/'+encodeURIComponent(qrId)+'/checkout';
    const post=async(url:string,body:object)=>{
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
@@ -265,7 +269,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
    };
    let d;
    try { d=await post(base,{clave,items,metodo:metodoIntento}); } catch(e) {
-    if(!pendiente&&[400,404,409].includes((e as {status?:number}).status||0)) localStorage.removeItem(storageKey);
+    if(!pendiente&&[400,404,409].includes((e as {status?:number}).status||0)){localStorage.removeItem(storageKey);setPagoPendiente(false);}
     throw e;
    }
    if(d.estado==='PENDIENTE'){
@@ -281,10 +285,10 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
     setSimulacion(null);
     const claves=[...new Set([...recuperarClaves(qrId),clave as string])].slice(-30);
     localStorage.setItem(claveSeguimiento(qrId),JSON.stringify(claves));setClavesSeguimiento(claves);setVerSeguimiento(true);setVerPago(false);setVerOrden(false);window.scrollTo(0,0);
-    localStorage.removeItem(claveCarrito(qrId));localStorage.removeItem(storageKey);
+    localStorage.removeItem(claveCarrito(qrId));localStorage.removeItem(storageKey);setPagoPendiente(false);
     setCarrito([]);setEdicion(null);setAviso('Pago de prueba confirmado. Tu pedido fue enviado a cocina.');
    }else if(['RECHAZADO','VENCIDO'].includes(d.estado)){
-    setSimulacion(null);localStorage.removeItem(storageKey);setAviso('Pago '+d.estado.toLowerCase()+'. Conservamos tu carrito.');
+    setSimulacion(null);localStorage.removeItem(storageKey);setPagoPendiente(false);setAviso('Pago '+d.estado.toLowerCase()+'. Conservamos tu carrito.');
    }else throw Error('Resultado pendiente');
   }catch(e){setAviso((e instanceof Error?e.message:'No se pudo verificar el pago')+'. Reintenta para recuperar el mismo intento.');}
   finally{bloqueo.current=false;setEnviando(false);}
@@ -293,7 +297,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  useEffect(()=>{enviarRef.current=enviar;});
  const recuperarPago=useRef(false);
  useEffect(()=>{
-  if(recuperarPago.current||!qrId||!carta)return;
+  if(recuperarPago.current||!qrId)return;
   recuperarPago.current=true;
   try{
    const p=JSON.parse(localStorage.getItem('kurokaze:checkout:v1:'+qrId)||'null');
@@ -323,9 +327,11 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   <div className="rounded-xl bg-white p-5 space-y-3"><p className="text-sm text-stone-600">Importe validado por el servidor</p><p className="text-3xl font-bold">{soles(simulacion.totalCentimos/100)}</p><p className="text-sm text-stone-600">{simulacion.metodo==='Tarjeta'?'Tarjeta ficticia de prueba · •••• 0000':simulacion.metodo==='Efectivo'?'Solicita al cajero la confirmación del efectivo de prueba. Tu pedido se enviará a cocina únicamente después de confirmar.':'Simulación de billetera digital. No escanees ni transfieras dinero.'}</p></div>
   <div className="rounded-xl bg-white p-4 text-center space-y-2"><p className="text-sm text-stone-600">Tiempo restante</p><p className={'text-3xl font-bold tabular-nums '+(restante<60?'text-red-700':'text-stone-900')}>{String(Math.floor(restante/60)).padStart(2,'0')}:{String(restante%60).padStart(2,'0')}</p>{restante===0&&<p role="status" className="text-red-700 text-sm">El tiempo ha terminado. Consulta el estado para iniciar otro pago.</p>}</div>
   {aviso&&<p role="alert" className="rounded-xl bg-amber-100 p-3 text-sm">{aviso}</p>}
-  <div className="grid gap-3">{simulacion.metodo==='Efectivo'?<p role="status" className="rounded-xl bg-amber-100 p-4 text-amber-900 font-medium">Esperando confirmación del cajero…</p>:<button autoFocus type="button" disabled={restante===0} onClick={()=>void enviar('APROBADO')} className="w-full !bg-[#211e19] !text-[#e8c779] rounded-xl px-4 py-4 font-bold">Simular pago aprobado</button>}<button type="button" onClick={()=>void enviar('RECHAZADO')} className="w-full !bg-white !text-red-700 border border-stone-300 rounded-xl px-4 py-3">{simulacion.metodo==='Efectivo'?'Cancelar solicitud':'Simular rechazo'}</button>{restante===0&&<button type="button" onClick={()=>void enviar()} className="w-full !bg-white !text-stone-900 border border-stone-300 rounded-xl px-4 py-3">Consultar estado del pago</button>}<button type="button" onClick={()=>setSimulacion(null)} className="w-full !bg-transparent !text-stone-700 px-4 py-3">Volver sin finalizar el intento</button></div>
+  <div className="grid gap-3">{simulacion.metodo==='Efectivo'?<p role="status" className="rounded-xl bg-amber-100 p-4 text-amber-900 font-medium">Esperando confirmación del cajero…</p>:<button autoFocus type="button" disabled={restante===0} onClick={()=>void enviar('APROBADO')} className="w-full !bg-[#211e19] !text-[#e8c779] rounded-xl px-4 py-4 font-bold">Simular pago aprobado</button>}<button type="button" onClick={()=>void enviar('RECHAZADO')} className="w-full !bg-white !text-red-700 border border-stone-300 rounded-xl px-4 py-3">{simulacion.metodo==='Efectivo'?'Cancelar solicitud':'Simular rechazo'}</button>{restante===0&&<button type="button" onClick={()=>void enviar()} className="w-full !bg-white !text-stone-900 border border-stone-300 rounded-xl px-4 py-3">Consultar estado del pago</button>}<button type="button" onClick={()=>void enviar()} className="w-full !bg-transparent !text-stone-700 px-4 py-3">Actualizar estado del pago</button></div>
  </section></div>}
  {enviando&&<div role="status" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"><div className="bg-white rounded-xl p-6 text-stone-900">Verificando pago de prueba…</div></div>}
+ {pagoPendiente&&!simulacion&&!enviando&&<section className="fixed inset-0 z-50 bg-[#f7f1e6] p-5 flex items-center justify-center"><div className="w-full max-w-md rounded-2xl bg-white p-6 space-y-4"><h2 className="text-xl font-bold !text-stone-900">Tienes un pago pendiente</h2><p>Recupera o cancela el intento antes de modificar tu carrito.</p>{aviso&&<p role="alert" className="text-amber-800">{aviso}</p>}<button onClick={()=>void enviar()} className="w-full rounded-xl !bg-[#211e19] !text-[#e8c779] p-3">Recuperar pago</button><button onClick={()=>void enviar('RECHAZADO')} className="w-full rounded-xl border p-3 !text-red-700">Cancelar intento</button></div></section>}
+ <div inert={pagoPendiente||enviando||!!simulacion}>
  <header className="sticky top-0 z-20 bg-[#211e19] text-[#e8c779] px-4 py-3 text-center">
  <div className="max-w-6xl mx-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-between gap-2 [&>button]:min-w-0 [&>button]:whitespace-normal"><button type="button" onClick={inicio} aria-label="KUROKAZE - Volver al inicio de la carta" className="!bg-transparent !text-[#e8c779] !border-0 !p-0 col-span-2 sm:col-auto text-center cursor-pointer hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"><span className="block text-xs tracking-[0.4em]">黒風</span><span className="block text-xl sm:text-3xl font-bold tracking-widest">KUROKAZE</span></button>{qrId&&<button onClick={()=>{setVerPago(false);setVerSeguimiento(v=>!v);setVerOrden(false);window.scrollTo(0,0);}} className="!bg-stone-700 !text-[#e8c779] rounded-xl px-4 py-2">Mis pedidos ({clavesSeguimiento.length})</button>}{carta&&<button onClick={()=>{setVerPago(false);setVerSeguimiento(false);setVerOrden(v=>!v);setEdicion(null);setAviso('');window.scrollTo(0,0);}} className="!bg-[#e8c779] !text-stone-900 rounded-xl px-4 py-2 font-bold">Mi orden ({unidades}) · {soles(total)}</button>}</div>
  </header>
@@ -390,5 +396,5 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  </>}
  </>}
  </div><footer className="text-center text-sm text-stone-600 p-6">KUROKAZE · Gracias por tu visita</footer>
- </main>;
+ </div></main>;
 }
