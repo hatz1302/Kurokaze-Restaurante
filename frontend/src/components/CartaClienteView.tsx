@@ -1,3 +1,4 @@
+import { IlustracionPlato } from './IlustracionPlato';
 import { KuroChat } from './KuroChat';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -57,14 +58,14 @@ function Seguimiento({qrId,claves,volver}:{qrId:string;claves:string[];volver:()
 function Foto({producto}:{producto:Producto}) {
  const [fallo,setFallo]=useState(false);
  return <div className="aspect-[4/3] bg-stone-200 overflow-hidden flex items-center justify-center">
- {producto.imagenUrl && !fallo ? <img src={producto.imagenUrl} alt={producto.nombre} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFallo(true)} className="w-full h-full object-cover"/> : <span className="text-stone-500 text-sm tracking-widest">KUROKAZE</span>}
+ {producto.imagenUrl && !fallo ? <img src={producto.imagenUrl} alt={producto.nombre} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFallo(true)} className="w-full h-full object-cover"/> : <IlustracionPlato categoria={producto.categoria}/>}
  </div>;
 }
 
 function Destacados({productos,abrir}:{productos:Producto[];abrir:(id:string)=>void}){
  const [indice,setIndice]=useState(0);
  const vistos=new Set<string>();
- const platos=productos.filter(p=>{if(!p.disponible||!p.imagenUrl||vistos.has(p.categoria))return false;vistos.add(p.categoria);return true;}).slice(0,5);
+ const platos=productos.filter(p=>{if(!p.disponible||vistos.has(p.categoria))return false;vistos.add(p.categoria);return true;}).slice(0,5);
  const total=platos.length;
  const plato=platos[indice%Math.max(1,total)];
  return <section aria-label="Especialidades destacadas" className="relative rounded-2xl overflow-hidden bg-[#211e19] text-[#f7f1e6] mb-8">
