@@ -33,7 +33,7 @@ async function iniciar(req,res){
       return res.status(200).json(resumen(p));
     };
     const previo=await Intento.findOne(filtro).select('+huella');
-    if(previo)return repetir(previo);
+    if(previo)return await repetir(previo);
     const productos=await Producto.find({_id:{$in:[...cantidades.keys()]},activo:true,disponible:true}).lean();
     const mapa=new Map(productos.map(p=>[String(p._id),p]));
     let totalCentimos=0;
@@ -49,7 +49,7 @@ async function iniciar(req,res){
       const p=await Intento.create({...filtro,huella,metodo,ordenObservada:mesa.ordenActiva||null,items:lineas,totalCentimos,venceEn:new Date(Date.now()+(metodo==='Efectivo'?10:5)*60*1000)});
       return res.status(201).json(resumen(p));
     }catch(e){
-      if(e.code===11000){const p=await Intento.findOne(filtro).select('+huella');if(p)return repetir(p);}
+      if(e.code===11000){const p=await Intento.findOne(filtro).select('+huella');if(p)return await repetir(p);}
       throw e;
     }
   }catch{return res.status(500).json({message:'No se pudo iniciar el checkout'});}
@@ -140,6 +140,7 @@ async function confirmarIntento(req,res,efectivo){
       await orden.save({session});
       const m=await Mesa.findOneAndUpdate({_id:mesa._id,estado:mesa.estado,ordenActiva:ancla||null,activo:{$ne:false}},{$set:{estado:'Ocupada',ordenActiva:ancla||orden._id},$inc:{__v:1}},{session,returnDocument:'after'});
       if(!m)throw fallo('Mesa modificada');
+      if(p.venceEn<=new Date())throw fallo('El plazo de pago terminó; consulta el estado del intento');
       p.estado='CONFIRMADO';p.referenciaPago=pago.referencia;p.ordenConfirmada=orden._id;
       await p.save({session});
       return {p,ordenId:orden._id,mesa:m};
