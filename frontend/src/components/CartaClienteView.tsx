@@ -1,3 +1,4 @@
+import { KuroChat } from './KuroChat';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
@@ -396,6 +397,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  </div></section>}
  </>}
  </>}
+ {qrId&&carta&&<KuroChat api={API} qrId={qrId} products={productos} hidden={!!error||pagoPendiente||enviando||!!simulacion||verPago||verOrden||verSeguimiento||!!detalle} onSelect={abrirProducto}/>}
  </div><footer className="text-center text-sm text-stone-600 p-6">KUROKAZE · Gracias por tu visita</footer>
  </div></main>;
 }
