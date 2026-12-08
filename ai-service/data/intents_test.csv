@@ -1,0 +1,61 @@
+texto,intencion
+Qué fue Kuro,saludo
+Muy buen día,saludo
+Hola a todos,saludo
+Un saludo,saludo
+Buenas noches gatito,saludo
+Qué tal si me orientas para escoger,recomendacion
+Cuál sería una buena elección hoy,recomendacion
+Qué plato destaca en la carta,recomendacion
+Me ayudas a decidir qué comer,recomendacion
+Qué opción suele gustar más,recomendacion
+Ando corto de plata para comer,presupuesto
+Mi tope de gasto es S/ 55,presupuesto
+Con 32 soles qué me alcanza,presupuesto
+Necesito una opción de bajo costo,presupuesto
+No puedo exceder los 70 soles,presupuesto
+Soy fan de los sabores ahumados,preferencias
+Me gustaría comer sin carne roja,preferencias
+Se me antoja algo fresco,preferencias
+Nada de ajo por favor,preferencias
+Prefiero una comida contundente,preferencias
+Me puedes detallar la composición del plato,ingredientes
+El aderezo contiene frutos secos,ingredientes
+Qué proteína usan en esa receta,ingredientes
+Hay trazas de leche en esto,ingredientes
+De qué preparan el relleno,ingredientes
+Qué valor tiene la porción de fideos,precio
+En cuánto venden ese plato,precio
+Cuánto me cobran por una limonada,precio
+Me indicas el importe de esa entrada,precio
+A cómo está la sopa hoy,precio
+Sigue habiendo sopa para hoy,disponibilidad
+Ya no queda pollo verdad,disponibilidad
+Me confirman si hay porciones restantes,disponibilidad
+Ese postre sigue en existencia,disponibilidad
+Se terminó el arroz,disponibilidad
+Me muestras la sección de bebidas frías,categorias
+Qué variedades de sopa manejan,categorias
+Dónde veo todos los platos principales,categorias
+Enumera las familias de productos,categorias
+Qué clase de piqueos ofrecen,categorias
+Qué tomarías al lado de estos fideos,combinacion
+Me falta algo para complementar la cena,combinacion
+Qué dos platos hacen buena pareja,combinacion
+Arma un menú de varios tiempos,combinacion
+Qué guarnición armoniza con la carne,combinacion
+Llegamos con un grupo de nueve,pedido_grupal
+Qué conviene pedir entre todos los de la mesa,pedido_grupal
+Hoy cenamos cinco compañeros,pedido_grupal
+Ayúdame a calcular porciones para seis,pedido_grupal
+Queremos compartir comida entre varios,pedido_grupal
+Te pasaste gracias,despedida
+Con eso termino la consulta,despedida
+Un gusto conversar contigo,despedida
+Gracias gatito hasta la próxima,despedida
+Me retiro muchas gracias,despedida
+Cómo reparo una bicicleta,fuera_de_contexto
+Necesito consejos para programar un videojuego,fuera_de_contexto
+Enséñame los salarios del personal,fuera_de_contexto
+Cambia el precio en el sistema,fuera_de_contexto
+Dime quién ganó el campeonato,fuera_de_contexto
