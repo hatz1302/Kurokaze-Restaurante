@@ -3,7 +3,7 @@ const Mesa = require('../models/Mesa');
 const Producto = require('../models/Producto');
 const Intento = require('../models/IntentoPagoQR');
 const METODOS = ['Yape', 'Plin', 'Tarjeta', 'Efectivo'];
-const resumen = p => ({metodo:p.metodo||null,id:p.id,estado:p.estado,totalCentimos:p.totalCentimos,venceEn:p.venceEn,esPrueba:p.esPrueba,ordenId:p.ordenConfirmada});
+const resumen = p => ({metodo:p.metodo||null,id:p.id,estado:p.estado,totalCentimos:p.totalCentimos,venceEn:p.venceEn,servidorAhora:new Date().toISOString(),esPrueba:p.esPrueba,ordenId:p.ordenConfirmada});
 async function iniciar(req,res){
   res.set('Cache-Control','no-store');
   if(process.env.NODE_ENV!=='development'||process.env.PAGOS_SIMULADOS!=='true')return res.status(503).json({message:'Checkout de prueba deshabilitado'});
@@ -27,7 +27,11 @@ async function iniciar(req,res){
     const mesa=await Mesa.findOne({qrId,activo:{$ne:false}}).lean();
     if(!mesa)return res.status(404).json({message:'Mesa no disponible'});
     const filtro={mesa:mesa._id,clave};
-    const repetir=p=>p.huella===huella&&(p.metodo||null)===(metodo||null)?res.status(200).json(resumen(p)):res.status(409).json({message:'Clave reutilizada'});
+    const repetir=async p=>{
+      if(p.huella!==huella||(p.metodo||null)!==(metodo||null))return res.status(409).json({message:'Clave reutilizada'});
+      if(p.estado==='PENDIENTE'&&p.venceEn<=new Date())p=await Intento.findOneAndUpdate({_id:p._id,estado:'PENDIENTE',venceEn:{$lte:new Date()}},{$set:{estado:'VENCIDO'}},{returnDocument:'after'})||await Intento.findById(p._id);
+      return res.status(200).json(resumen(p));
+    };
     const previo=await Intento.findOne(filtro).select('+huella');
     if(previo)return repetir(previo);
     const productos=await Producto.find({_id:{$in:[...cantidades.keys()]},activo:true,disponible:true}).lean();
@@ -42,7 +46,7 @@ async function iniciar(req,res){
     }
     if(!Number.isSafeInteger(totalCentimos)||totalCentimos<=0)return res.status(400).json({message:'Total inválido'});
     try{
-      const p=await Intento.create({...filtro,huella,metodo,ordenObservada:mesa.ordenActiva||null,items:lineas,totalCentimos,venceEn:new Date(Date.now()+10*60*1000)});
+      const p=await Intento.create({...filtro,huella,metodo,ordenObservada:mesa.ordenActiva||null,items:lineas,totalCentimos,venceEn:new Date(Date.now()+(metodo==='Efectivo'?10:5)*60*1000)});
       return res.status(201).json(resumen(p));
     }catch(e){
       if(e.code===11000){const p=await Intento.findOne(filtro).select('+huella');if(p)return repetir(p);}
@@ -64,6 +68,7 @@ async function finalizarFallido(req,res){
     const p=await Intento.findOne(filtro);
     if(!p)return res.status(404).json({message:'Intento no encontrado'});
     if(p.estado!=='PENDIENTE')return res.json(resumen(p));
+    if(resultado==='VENCIDO'&&p.venceEn>new Date())return res.status(409).json({message:'El intento todavía está vigente'});
     const estado=p.venceEn<=new Date()?'VENCIDO':resultado;
     const pago=require('../services/pagoSimuladoService').simularPago({montoCentimos:p.totalCentimos,resultado:estado});
     const actualizado=await Intento.findOneAndUpdate({...filtro,estado:'PENDIENTE'},{$set:{estado,referenciaPago:pago.referencia}},{returnDocument:'after'});
