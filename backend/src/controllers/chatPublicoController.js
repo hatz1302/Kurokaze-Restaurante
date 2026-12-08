@@ -1,3 +1,4 @@
+const {interpret}=require('../services/kuroGemini');
 const Mesa=require('../models/Mesa');
 const {catalogo}=require('../services/catalogoPublico');
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -45,6 +46,47 @@ async function chat(req,res){
  if(c.preferencia.startsWith('restriccion:'))return reply('Confirma tu restricción con el personal antes de elegir.','preferencias');
  let p;try{p=await ai('/predict',{texto});}catch{return reply('Mi asistente está temporalmente desconectado. Puedes usar la carta normalmente.','no_disponible',[],{iaDisponible:false});}
  const i=p.intencion,meta={iaDisponible:true,confianza:p.confianza};
+ if(/\b(contrasena|credenciales|password|token|api key|clave del admin)\b/.test(t))return reply('No tengo acceso a credenciales administrativas.','fuera_de_contexto',[],meta);
+ const g=await interpret(texto,c,products,p);
+ if(g&&g.accion!=='local'){
+ const m={...meta,motor:'hibrido'};
+ if(g.accion==='fuera')return reply('Soy Kuro, el mozo virtual de Kurokaze. Solo puedo ayudarte con nuestro restaurante-bar japonés.','fuera_de_contexto',[],m);
+ if(g.accion==='saludo')return reply('¡Hola! Estoy muy bien, gracias. ¿Qué te provoca hoy?','saludo',[],m);
+ if(g.accion==='pago')return reply('Consulta los métodos habilitados en Mi orden al iniciar el pago. Los pagos de este entorno son de prueba.','pago',[],m);
+ if(g.accion==='promocion')return reply('No tengo información confirmada sobre descuentos vigentes. Consulta al personal.','promocion',[],m);
+ if(g.accion==='temperatura')return reply('No puedo confirmar la temperatura de un producto. Puedes solicitarlo frío al personal.','disponibilidad',[],m);
+ if(g.accion==='aclarar')return reply('¿Puedes precisar qué producto buscas o si te refieres a tu presupuesto?','aclaracion',[],m);
+ if(g.accion==='producto'||g.accion==='agregar'){
+ const term=words(g.producto), matches=term?products.filter(p=>(' '+words(p.nombre)+' ').includes(' '+term+' ')):g.accion==='agregar'?products.filter(p=>p.id===c.ultimoProducto):[];
+ if(!matches.length)return reply('No encontré ese producto en nuestra carta de restaurante-bar japonés.','disponibilidad',[],m);
+ c.ultimoProducto=matches.length===1?matches[0].id:null;
+ return reply(matches.slice(0,5).map(p=>p.nombre+' — S/ '+p.precio.toFixed(2)+' · '+(p.disponible&&p.limitePedido>0?'Disponible':'No disponible')).join('\n')+(g.accion==='agregar'?'\nPulsa Ver y agregar para confirmar la cantidad.':''),'disponibilidad',matches.slice(0,5),m);
+ }
+ if(['grupo','presupuesto','recomendar'].includes(g.accion)){
+ if(g.personas!==null)c.personas=g.personas;
+ if(g.presupuesto!==null)c.presupuesto=g.presupuesto;
+ if(g.categorias.length){c.grupoCategorias=g.categorias;c.categoria=g.categorias.length===1?g.categorias[0]:null;}
+ if(g.picante)c.picante=true;
+ if(g.accion==='grupo'&&c.presupuesto===null){c.esperando='presupuesto';return reply('Entendido'+(c.personas?', son '+c.personas+' personas':'')+'. ¿Cuál es su presupuesto total?','pedido_grupal',[],m);}
+ c.esperando=null;
+ const cats=g.categorias.length?g.categorias:(c.grupoCategorias||[]);
+ const pool=products.filter(p=>p.disponible&&p.limitePedido>0&&(c.presupuesto===null||p.precio<=c.presupuesto));
+ let selected=[],remaining=c.presupuesto===null?Infinity:Math.round(c.presupuesto*100);
+ const pick=async (list,query,limit)=>{
+ if(!list.length)return;
+ const ranked=await ai('/recommend',{texto:query.slice(0,500),productos:list.map(({imagenUrl,...p})=>p),presupuesto:null,categoria:null,limite:limit});
+ const ids=new Map(list.map(p=>[p.id,p]));
+ for(const row of ranked.recomendaciones||[]){const item=ids.get(row.id);if(item&&!selected.some(p=>p.id===item.id)&&Math.round(item.precio*100)<=remaining){selected.push(item);remaining-=Math.round(item.precio*100);}}
+ };
+ try{
+ if(g.picante||c.picante&&g.accion==='presupuesto')await pick(pool.filter(p=>!/adicional/.test(words(p.nombre))&&/\b(picante|spicy|aji|chile)\b/.test(words(p.nombre+' '+p.descripcion))),'plato picante',1);
+ if(cats.length){for(const cat of cats)await pick(pool.filter(p=>p.categoria===cat),cat,1);}
+ else if(!g.picante)await pick(pool,g.consulta||texto,3);
+ }catch{return reply('No puedo recomendar ahora. Puedes usar la carta.','no_disponible',[],{iaDisponible:false});}
+ c.vistos=selected.map(p=>p.id);
+ return reply((g.picante?'Confirma el nivel de picante con el personal. ':'')+(selected.length?'Estas opciones disponibles podrían interesarte. '+(c.personas?'Son sugerencias, no raciones completas para el grupo.':''):'No encontré opciones verificadas con esos filtros.'),'recomendacion',selected,m);
+ }
+ }
  const q=words(texto),more=/\b(otras opciones|mas opciones|otra opcion|algo mas)\b/.test(q);
  const category=categories.find(k=>(' '+q+' ').includes(' '+words(k)+' '));
  if(category&&!c.personas)c.categoria=category;
