@@ -12,7 +12,7 @@
 .kuro-message{max-width:92%;border-radius:14px;padding:12px;background:white;overflow-wrap:anywhere;font-size:14px}
 .kuro-message p{margin:0;white-space:pre-wrap}.kuro-message.user{align-self:flex-end;background:#211e19;color:#fff3dc}.kuro-message.assistant{align-self:flex-start;border:1px solid #e6d6b5}
 .kuro-product{display:flex;gap:9px;align-items:center;border-top:1px solid #e6d6b5;margin-top:10px;padding-top:10px}.kuro-product img{width:60px;height:60px;object-fit:cover;border-radius:9px}.kuro-product div{flex:1;min-width:0}.kuro-product button{font-size:12px;margin-top:5px}
-.kuro-quick{display:flex;gap:6px;overflow-x:auto;padding:8px 12px}.kuro-quick button{white-space:nowrap;font-size:12px;background:#f1dfb9}
+.kuro-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 12px}.kuro-quick button{white-space:normal;min-width:0;font-size:12px;background:#f1dfb9}
 .kuro-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #e6d6b5}.kuro-form input{flex:1;min-width:0;border:1px solid #b9a785;background:white;color:#211e19;border-radius:10px;padding:10px;font-size:16px}.kuro-note{padding:0 12px 10px;font-size:11px;color:#665a47}.kuro-wait{font-size:13px;animation:kuro-pulse 1.2s infinite alternate}
 @keyframes kuro-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@keyframes kuro-pulse{to{opacity:.45}}
 @media(max-width:480px){.kuro-chat{right:8px;bottom:8px;max-width:calc(100vw - 16px)}.kuro-panel{width:calc(100vw - 16px);height:min(620px,calc(100dvh - 16px))}}
