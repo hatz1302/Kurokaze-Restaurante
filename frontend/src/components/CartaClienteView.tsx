@@ -269,7 +269,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
     throw e;
    }
    if(d.estado==='PENDIENTE'){
-    if(!resultado){const ms=Math.max(0,Date.parse(d.venceEn)-Date.parse(d.servidorAhora));
+    if(!resultado||d.metodo==='Efectivo'&&resultado==='APROBADO'){const ms=Math.max(0,Date.parse(d.venceEn)-Date.parse(d.servidorAhora));
      setRestante(Math.ceil(ms/1000));setSimulacion({metodo:d.metodo||null,totalCentimos:d.totalCentimos,venceEn:Date.now()+ms});return;}
     const aprobado=resultado==='APROBADO';
     try { d=await post(base+(aprobado?'/confirmar':'/fallido'),aprobado?{clave}:{clave,resultado}); } catch(e) {
@@ -301,6 +301,11 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
    }
   }catch{setAviso('No se pudo recuperar el intento de pago guardado.');}
  },[qrId,carta]);
+ useEffect(()=>{
+  if(simulacion?.metodo!=='Efectivo'||enviando||restante===0)return;
+  const timer=window.setTimeout(()=>void enviar(),5000);
+  return ()=>window.clearTimeout(timer);
+ },[simulacion,enviando,restante===0]);
  const vencimientoConsultado=useRef<number|null>(null);
  useEffect(()=>{
   if(!simulacion||restante!==0||enviando||vencimientoConsultado.current===simulacion.venceEn)return;
@@ -313,10 +318,10 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  {toast&&!enviando&&!verSeguimiento&&<div className="fixed bottom-4 inset-x-3 z-40 mx-auto max-w-sm rounded-2xl bg-[#211e19] text-white p-4 shadow-xl text-left"><div role="status"><p className="font-bold text-emerald-300">✓ ¡Agregado al carrito!</p><p className="text-sm">{toast.nombre} × {toast.cantidad}</p></div><div className="flex flex-wrap items-center justify-between gap-2 mt-2"><button type="button" onClick={()=>{setToast(null);setVerSeguimiento(false);setVerOrden(true);setEdicion(null);window.scrollTo(0,0);}} className="!bg-[#e8c779] !text-stone-900 rounded-lg px-3 py-2 text-sm font-bold">Ver mi pedido ({unidades})</button><button type="button" aria-label="Cerrar aviso" onClick={()=>setToast(null)} className="!bg-transparent !text-white px-2 py-1">✕</button></div></div>}
  {simulacion&&!enviando&&<div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-6"><section role="dialog" aria-modal="true" aria-labelledby="simulacion-titulo" className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-[#f7f1e6] p-5 sm:p-7 text-left space-y-5 shadow-xl">
   <div className="space-y-2"><p className="text-xs font-bold uppercase tracking-widest text-stone-600">Entorno de prueba</p><h2 id="simulacion-titulo" className="text-2xl font-bold !text-stone-900">Pago con {simulacion.metodo||'simulador'}</h2><p className="text-sm text-stone-600">No se realizará ningún cobro real.</p></div>
-  <div className="rounded-xl bg-white p-5 space-y-3"><p className="text-sm text-stone-600">Importe validado por el servidor</p><p className="text-3xl font-bold">{soles(simulacion.totalCentimos/100)}</p><p className="text-sm text-stone-600">{simulacion.metodo==='Tarjeta'?'Tarjeta ficticia de prueba · •••• 0000':'Simulación de billetera digital. No escanees ni transfieras dinero.'}</p></div>
+  <div className="rounded-xl bg-white p-5 space-y-3"><p className="text-sm text-stone-600">Importe validado por el servidor</p><p className="text-3xl font-bold">{soles(simulacion.totalCentimos/100)}</p><p className="text-sm text-stone-600">{simulacion.metodo==='Tarjeta'?'Tarjeta ficticia de prueba · •••• 0000':simulacion.metodo==='Efectivo'?'Solicita al cajero la confirmación del efectivo de prueba. Tu pedido se enviará a cocina únicamente después de confirmar.':'Simulación de billetera digital. No escanees ni transfieras dinero.'}</p></div>
   <div className="rounded-xl bg-white p-4 text-center space-y-2"><p className="text-sm text-stone-600">Tiempo restante</p><p className={'text-3xl font-bold tabular-nums '+(restante<60?'text-red-700':'text-stone-900')}>{String(Math.floor(restante/60)).padStart(2,'0')}:{String(restante%60).padStart(2,'0')}</p>{restante===0&&<p role="status" className="text-red-700 text-sm">El tiempo ha terminado. Consulta el estado para iniciar otro pago.</p>}</div>
   {aviso&&<p role="alert" className="rounded-xl bg-amber-100 p-3 text-sm">{aviso}</p>}
-  <div className="grid gap-3"><button autoFocus type="button" disabled={restante===0} onClick={()=>void enviar('APROBADO')} className="w-full !bg-[#211e19] !text-[#e8c779] rounded-xl px-4 py-4 font-bold">Simular pago aprobado</button><button type="button" onClick={()=>void enviar('RECHAZADO')} className="w-full !bg-white !text-red-700 border border-stone-300 rounded-xl px-4 py-3">Simular rechazo</button>{restante===0&&<button type="button" onClick={()=>void enviar()} className="w-full !bg-white !text-stone-900 border border-stone-300 rounded-xl px-4 py-3">Consultar estado del pago</button>}<button type="button" onClick={()=>setSimulacion(null)} className="w-full !bg-transparent !text-stone-700 px-4 py-3">Volver sin finalizar el intento</button></div>
+  <div className="grid gap-3">{simulacion.metodo==='Efectivo'?<p role="status" className="rounded-xl bg-amber-100 p-4 text-amber-900 font-medium">Esperando confirmación del cajero…</p>:<button autoFocus type="button" disabled={restante===0} onClick={()=>void enviar('APROBADO')} className="w-full !bg-[#211e19] !text-[#e8c779] rounded-xl px-4 py-4 font-bold">Simular pago aprobado</button>}<button type="button" onClick={()=>void enviar('RECHAZADO')} className="w-full !bg-white !text-red-700 border border-stone-300 rounded-xl px-4 py-3">{simulacion.metodo==='Efectivo'?'Cancelar solicitud':'Simular rechazo'}</button>{restante===0&&<button type="button" onClick={()=>void enviar()} className="w-full !bg-white !text-stone-900 border border-stone-300 rounded-xl px-4 py-3">Consultar estado del pago</button>}<button type="button" onClick={()=>setSimulacion(null)} className="w-full !bg-transparent !text-stone-700 px-4 py-3">Volver sin finalizar el intento</button></div>
  </section></div>}
  {enviando&&<div role="status" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"><div className="bg-white rounded-xl p-6 text-stone-900">Verificando pago de prueba…</div></div>}
  <header className="sticky top-0 z-20 bg-[#211e19] text-[#e8c779] px-4 py-3 text-center">
@@ -340,10 +345,10 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   <div><p className="text-xs text-stone-600">Mi orden / Pago / Confirmación</p><h1 className="text-2xl font-bold !text-stone-900 mt-2">Método de pago</h1><p className="text-sm text-stone-600 mt-2">Elige cómo deseas pagar tu pedido.</p></div>
   <div className="rounded-2xl bg-white p-4 sm:p-5 space-y-3"><p className="text-sm text-stone-600">Mesa {carta.mesa.codigo} · {unidades} unidades</p><div className="border-t border-stone-200 pt-3 flex flex-wrap justify-between gap-2 font-bold text-xl"><span>Total estimado</span><span>{soles(total)}</span></div></div>
   <fieldset className="min-w-0 space-y-3"><legend className="sr-only">Selecciona tu método de pago</legend>
-   {opcionesPago.map(p=><label key={p.nombre} className={'flex items-center gap-3 rounded-xl border-2 bg-white p-4 min-w-0 '+(metodo===p.nombre?'border-[#b99a50]':'border-stone-200')+(p.nombre==='Efectivo'?' opacity-60':' cursor-pointer')}>
+   {opcionesPago.map(p=><label key={p.nombre} className={'flex items-center gap-3 rounded-xl border-2 bg-white p-4 min-w-0 '+(metodo===p.nombre?'border-[#b99a50]':'border-stone-200')+' cursor-pointer'}>
     <span style={{backgroundColor:p.color}} className="shrink-0 w-11 h-11 rounded-lg flex items-center justify-center text-white font-bold">{p.sigla}</span>
-    <span className="flex-1 min-w-0"><span className="block font-bold">{p.nombre}</span><span className="block text-sm text-stone-600">{p.descripcion}{p.nombre==='Efectivo'?' · Próximamente':''}</span></span>
-    <input type="radio" name="metodoPago" value={p.nombre} checked={metodo===p.nombre} disabled={p.nombre==='Efectivo'} onChange={()=>setMetodo(p.nombre)} className="!w-5 !h-5 shrink-0 accent-[#b99a50]"/>
+    <span className="flex-1 min-w-0"><span className="block font-bold">{p.nombre}</span><span className="block text-sm text-stone-600">{p.descripcion}</span></span>
+    <input type="radio" name="metodoPago" value={p.nombre} checked={metodo===p.nombre} onChange={()=>setMetodo(p.nombre)} className="!w-5 !h-5 shrink-0 accent-[#b99a50]"/>
    </label>)}
   </fieldset>
   <p className="rounded-xl bg-[#e9dfcc] p-4 text-sm leading-relaxed">Pago de prueba. No se cobrará dinero real ni se solicitarán datos bancarios.</p>
