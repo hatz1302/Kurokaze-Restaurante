@@ -25,6 +25,7 @@ const router = Router();
 // Carta pública: únicamente lectura y campos destinados al cliente.
 const Mesa = require('../models/Mesa');
 const Producto = require('../models/Producto');
+const {catalogo}=require('../services/catalogoPublico');
 router.get('/publico/carta/:qrId', async (req,res)=>{
   res.set('Cache-Control','no-store');
   const qrId=req.params.qrId;
@@ -32,14 +33,7 @@ router.get('/publico/carta/:qrId', async (req,res)=>{
   try{
     const mesa=await Mesa.findOne({qrId,$or:[{activo:true},{activo:{$exists:false}}]}).select('codigo piso -_id').lean();
     if(!mesa)return res.status(404).json({message:'QR de mesa no válido o mesa inactiva'});
-    const stock=await stockPlatos.calcularStock();
-    const mapa=new Map(stock.map(p=>[String(p._id),p]));
-    const productos=await Producto.find({activo:true}).select('nombre precio categoria descripcion imagenUrl disponible').sort({categoria:1,nombre:1}).lean();
-    res.json({mesa:{codigo:mesa.codigo,piso:mesa.piso},productos:productos.map(p=>({
-      id:String(p._id),nombre:p.nombre,precio:p.precio,categoria:p.categoria,descripcion:p.descripcion||'',imagenUrl:p.imagenUrl||'',
-      disponible:p.disponible!==false&&mapa.has(String(p._id))&&mapa.get(String(p._id)).stockEfectivo!==0,
-      limitePedido:Math.min(99,mapa.get(String(p._id))?.stockEfectivo ?? (mapa.has(String(p._id))?99:0))
-    }))});
+    res.json({mesa:{codigo:mesa.codigo,piso:mesa.piso},productos:await catalogo()});
   }catch(e){res.status(500).json({message:'No se pudo consultar la carta'});}
 });
 
@@ -99,6 +93,7 @@ router.post('/publico/carta/:qrId/checkout/confirmar', pagoQR.confirmar);
 router.post('/publico/carta/:qrId/checkout/fallido', pagoQR.finalizarFallido);
 
 router.post('/publico/carta/:qrId/seguimiento', pagoQR.seguimiento);
+router.post('/publico/carta/:qrId/chat', require('../controllers/chatPublicoController').chat);
 router.use(verificarToken);
 router.get('/pagos-qr/efectivo', permitirRol('Cajero','Admin'), pagoQR.listarEfectivo);
 router.post('/pagos-qr/efectivo/:id/confirmar', permitirRol('Cajero','Admin'), pagoQR.confirmarEfectivo);
