@@ -254,6 +254,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
    const items=pendiente?.items||carrito.map(l=>({productoId:l.productoId,cantidad:l.cantidad,nota:l.nota,precioUnitario:productos.find(p=>p.id===l.productoId)!.precio}));
    const clave=pendiente?.clave||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
    const metodoIntento=pendiente?pendiente.metodo:metodo;
+   if(pendiente&&opcionesPago.some(o=>o.nombre===metodoIntento))setMetodo(metodoIntento);
    localStorage.setItem(storageKey,JSON.stringify({clave,items,metodo:metodoIntento}));
    const base=API+'/publico/carta/'+encodeURIComponent(qrId)+'/checkout';
    const post=async(url:string,body:object)=>{
@@ -288,6 +289,24 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   }catch(e){setAviso((e instanceof Error?e.message:'No se pudo verificar el pago')+'. Reintenta para recuperar el mismo intento.');}
   finally{bloqueo.current=false;setEnviando(false);}
  }
+ const recuperarPago=useRef(false);
+ useEffect(()=>{
+  if(recuperarPago.current||!qrId||!carta)return;
+  recuperarPago.current=true;
+  try{
+   const p=JSON.parse(localStorage.getItem('kurokaze:checkout:v1:'+qrId)||'null');
+   if(p?.clave&&Array.isArray(p.items)){
+    if(opcionesPago.some(o=>o.nombre===p.metodo))setMetodo(p.metodo);
+    setVerOrden(true);setVerPago(true);void enviar();
+   }
+  }catch{setAviso('No se pudo recuperar el intento de pago guardado.');}
+ },[qrId,carta]);
+ const vencimientoConsultado=useRef<number|null>(null);
+ useEffect(()=>{
+  if(!simulacion||restante!==0||enviando||vencimientoConsultado.current===simulacion.venceEn)return;
+  vencimientoConsultado.current=simulacion.venceEn;
+  void enviar();
+ },[simulacion,restante,enviando]);
  function inicio(){setVerPago(false);setVerSeguimiento(false);setEdicion(null);setVerOrden(false);setAviso('');setCategoria(null);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
  function abrirCategoria(cat:string){setCategoria(cat);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
  return <main className="min-h-screen w-full min-w-0 max-w-full bg-[#f7f1e6] text-stone-900 [overflow-wrap:anywhere]">
