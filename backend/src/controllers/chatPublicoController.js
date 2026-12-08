@@ -14,10 +14,13 @@ function contextFor(text,previous,categories){
  c.personas=Number.isInteger(previous?.personas)&&previous.personas>=1&&previous.personas<=100?previous.personas:null;
  c.grupoCategorias=Array.isArray(previous?.grupoCategorias)?categories.filter(k=>previous.grupoCategorias.includes(k)):[];
  c.vistos=Array.isArray(previous?.vistos)?previous.vistos.filter(v=>typeof v==='string').slice(-30):[];
- const group=t.match(/(?:somos|para)\s+(\d+)\s*(?:personas|comensales)?/);
+ const group=t.match(/(?:somos?|para)\s+(\d+)\s*(?:personas|comensales)?/);
  if(group&&+group[1]>=1&&+group[1]<=100)c.personas=+group[1];
- if(c.personas&&/^\d+$/.test(t)&&+t>=1&&+t<=100)c.personas=+t;
- if(group){c.grupoCategorias=categories.filter(k=>words(t).split(' ').some(w=>words(k).split(' ').includes(w)&&w.length>3));c.categoria=null;}
+ if(previous?.esperando==='personas'&&/^\d+$/.test(t)&&+t>=1&&+t<=100)c.personas=+t;
+ c.esperando=previous?.esperando==='presupuesto'?'presupuesto':null;
+ c.picante=Boolean(previous?.picante)||/\bpicantes?\b/.test(t);
+ if(c.esperando==='presupuesto'&&/^\d+(?:[.,]\d{1,2})?$/.test(t)&&valid(Number(t.replace(',','.'))))c.presupuesto=Number(t.replace(',','.'));
+ if(group){c.grupoCategorias=categories.filter(k=>words(t).split(' ').some(w=>words(k).split(' ').some(z=>z.replace(/s$/,'')===w.replace(/s$/,''))&&w.length>3));c.categoria=null;}
  const m=t.match(/(?:s\/\s*(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s*(?:soles|lucas)\b)/);
  if(m&&(/tengo|presupuesto|hasta|menos|maximo|gastar|cuento|dispongo/.test(t)||/^\d+(?:[.,]\d{1,2})?\s*(soles|lucas)$/.test(t))){const n=Number((m[1]||m[2]).replace(',','.'));if(valid(n))c.presupuesto=n;}
  if(/sin limite|sin presupuesto/.test(t))c.presupuesto=null;
@@ -46,15 +49,31 @@ async function chat(req,res){
  const category=categories.find(k=>(' '+q+' ').includes(' '+words(k)+' '));
  if(category&&!c.personas)c.categoria=category;
  const last=products.find(p=>p.id===c.ultimoProducto);
- if(/\b(helad[ao]s?|fri[ao]s?|temperatura)\b/.test(q)&&last)return reply('No puedo confirmar la temperatura de '+last.nombre+'. Consulta al personal si lo deseas frío.','disponibilidad',[],meta);
- if(c.personas&&(/\b(somos|personas|comensales)\b/.test(q)||/^\d+(?: soles| lucas)?$/.test(q))){
+ if(/^(esta|estan|es|son|lo sirven|la sirven|que temperatura|se sirve)\b/.test(q)&&/\b(helad[ao]s?|fri[ao]s?|temperatura)\b/.test(q)&&last)return reply('No puedo confirmar la temperatura de '+last.nombre+'. Consulta al personal si lo deseas frío.','disponibilidad',[],meta);
+ if(/^(hola )?(como estas|como te va|que tal|como andas)$/.test(q))return reply('¡Muy bien, gracias! Soy Kuro, tu mozo virtual. ¿Qué te provoca hoy?','saludo',[],meta);
+ const add=q.match(/^(?:agrega(?:lo|la|l|r)?|anade(?:lo|la)?|pon(?:lo|la)?)\b\s*(.*)$/);
+ if(add){
+ const term=add[1].replace(/^(?:\d+|un|una|el|la)\s+/,'').trim();
+ const matches=term?products.filter(p=>(' '+words(p.nombre)+' ').includes(' '+term+' ')):last?[last]:[];
+ if(matches.length!==1)return reply('¿Qué producto deseas agregar? Indícame su nombre de la carta.','aclaracion',matches.slice(0,5),meta);
+ const item=matches[0];c.ultimoProducto=item.id;
+ if(!item.disponible||!item.limitePedido)return reply(item.nombre+' no está disponible en este momento.','disponibilidad',[],meta);
+ return reply('¡Claro! Pulsa Ver y agregar para confirmar la cantidad de '+item.nombre+' y añadirlo a tu orden.','recomendacion',[item],meta);
+ }
+ if(c.personas&&(/\b(somos?|personas|comensales)\b/.test(q)||c.esperando==='presupuesto'&&c.presupuesto!==null||/^\d+(?: soles| lucas)$/.test(q))){
  c.categoria=null;
- if(c.presupuesto===null)return reply('Entendido, son '+c.personas+' personas. ¿Cuál es su presupuesto total?','pedido_grupal',[],meta);
+ if(c.presupuesto===null){c.esperando='presupuesto';return reply('Entendido, son '+c.personas+' personas. ¿Cuál es su presupuesto total?','pedido_grupal',[],meta);}
+ c.esperando=null;
  const pool=products.filter(p=>p.disponible&&p.limitePedido>0);
  const cats=c.grupoCategorias.length?c.grupoCategorias:categories;
  const chosen=[];let remaining=Math.round(c.presupuesto*100);
- for(const cat of cats){const options=pool.filter(p=>p.categoria===cat&&Math.round(p.precio*100)<=remaining).sort((a,b)=>a.precio-b.precio);if(options.length){chosen.push(options[0]);remaining-=Math.round(options[0].precio*100);}}
- return reply(chosen.length?'Para '+c.personas+' personas, estas son opciones variadas (una unidad de cada una suma S/ '+((Math.round(c.presupuesto*100)-remaining)/100).toFixed(2)+'). No es un cálculo de raciones para todos; elige cantidades en la carta.':'No encontré opciones dentro del presupuesto total.','pedido_grupal',chosen,meta);
+ if(c.picante){const spicy=pool.filter(p=>/\b(picante|spicy|aji|chile)\b/.test(words(p.nombre+' '+(p.descripcion||'')))&&Math.round(p.precio*100)<=remaining).sort((a,b)=>a.precio-b.precio)[0];if(spicy){chosen.push(spicy);remaining-=Math.round(spicy.precio*100);}}
+ for(const cat of cats){const options=pool.filter(p=>p.categoria===cat&&!chosen.some(x=>x.id===p.id)&&Math.round(p.precio*100)<=remaining).sort((a,b)=>a.precio-b.precio);if(options.length){chosen.push(options[0]);remaining-=Math.round(options[0].precio*100);}}
+ return reply((c.picante?'Para el gusto picante, confirma el nivel de picante con el personal. ':'')+(chosen.length?'Para '+c.personas+' personas, estas son opciones variadas (una unidad de cada una suma S/ '+((Math.round(c.presupuesto*100)-remaining)/100).toFixed(2)+'). No es un cálculo de raciones para todos; elige cantidades en la carta.':'No encontré opciones dentro del presupuesto total.'),'pedido_grupal',chosen,meta);
+ }
+ if(/\bpicantes?\b/.test(q)&&/recom|quiero|opcion|gusta/.test(q)){
+ const spicy=products.filter(p=>p.disponible&&p.limitePedido>0&&(c.presupuesto===null||p.precio<=c.presupuesto)&&/\b(picante|spicy|aji|chile)\b/.test(words(p.nombre+' '+(p.descripcion||'')))).slice(0,3);
+ return reply(spicy.length?'Estas opciones mencionan picante o ají en la carta. Confirma el nivel con el personal.':'La carta no me permite identificar con certeza platos picantes disponibles. Consulta al personal.','preferencias',spicy,meta);
  }
  const eligibleNow=products.filter(p=>p.disponible&&p.limitePedido>0&&(c.presupuesto===null||p.precio<=c.presupuesto)&&(c.categoria===null||p.categoria===c.categoria));
  const cards=(list,intent)=>{c.vistos=list.map(p=>p.id);return reply(list.length?'Estas opciones de nuestra carta: '+list.map(p=>p.nombre+' (S/ '+p.precio.toFixed(2)+')').join(', ')+'.':'No hay más opciones disponibles con esos filtros.',intent,list,meta);};
