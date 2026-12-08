@@ -14,7 +14,7 @@ function contextFor(text,previous,categories){
  c.ultimoProducto=typeof previous?.ultimoProducto==='string'?previous.ultimoProducto.slice(0,100):null;
  c.personas=Number.isInteger(previous?.personas)&&previous.personas>=1&&previous.personas<=100?previous.personas:null;
  c.grupoCategorias=Array.isArray(previous?.grupoCategorias)?categories.filter(k=>previous.grupoCategorias.includes(k)):[];
- c.vistos=Array.isArray(previous?.vistos)?previous.vistos.filter(v=>typeof v==='string').slice(-30):[];
+ c.vistos=Array.isArray(previous?.vistos)?previous.vistos.filter(v=>typeof v==='string').slice(-100):[];
  const group=t.match(/(?:somos?|para)\s+(\d+)\s*(?:personas|comensales)?/);
  if(group&&+group[1]>=1&&+group[1]<=100)c.personas=+group[1];
  if(previous?.esperando==='personas'&&/^\d+$/.test(t)&&+t>=1&&+t<=100)c.personas=+t;
@@ -42,6 +42,30 @@ async function chat(req,res){
  const reply=(respuesta,intencion='aclaracion',productos=[],extra={})=>res.json({respuesta,intencion,productos,contexto:c,...extra});
  if(/^(reiniciar|empezar de nuevo|olvida todo)$/.test(t))return reply('Empecemos de nuevo. ¿Qué te provoca?');
  const qEarly=words(texto);
+ const groupNow=/\b(somos?|personas|comensales)\b/.test(qEarly);
+ const moreNow=/\b(otras? opciones?|mas opciones|algo mas|solo hay eso|no hay mas|que mas)\b/.test(qEarly);
+ const drinkNow=/\b(beber|bebidas?|gaseosas?|tomar)\b/.test(qEarly);
+ const healthNow=/\b(diabet\w*|glucosa|hipertens\w*|enfermedad\w*|medic\w*|saludable|saludables)\b/.test(qEarly);
+ if(healthNow)return reply('No contamos con información nutricional verificada para determinar qué platos son saludables o adecuados para una condición médica. Consulta al personal sobre ingredientes y a tu profesional de salud sobre tus necesidades.','preferencias');
+ const named=categories.filter(k=>(' '+qEarly+' ').includes(' '+words(k)+' ')||(' '+qEarly+' ').includes(' '+words(k).replace(/s$/,'')+' '));
+ const focus=drinkNow?categories.find(k=>words(k)==='bebidas'):named.length===1?named[0]:null;
+ if(!groupNow&&(focus||moreNow||/\bpicantes?\b/.test(qEarly))){
+ c.personas=null;c.grupoCategorias=[];c.esperando=null;
+ if(focus){if(contexto?.categoria!==focus)c.vistos=[];c.categoria=focus;}
+ else if(!moreNow&&/\bpicantes?\b/.test(qEarly)){c.categoria=null;c.vistos=[];}
+ }
+ if(/\b(algo|platos?|comida)\s+picante\b/.test(qEarly)&&!/\bsin picante\b/.test(qEarly)){if(c.preferencia==='sin picante')c.preferencia='';c.picante=true;}
+ if(!groupNow&&!c.preferencia.startsWith('restriccion:')&&(drinkNow||moreNow&&c.categoria)){
+ const seen=moreNow||contexto?.categoria===c.categoria&&/referia/.test(qEarly)?c.vistos:[];
+ const list=products.filter(p=>p.categoria===c.categoria&&p.disponible&&p.limitePedido>0&&!seen.includes(p.id)&&(c.presupuesto===null||p.precio<=c.presupuesto)).slice(0,5);
+ c.vistos=[...seen,...list.map(p=>p.id)].slice(-100);
+ return reply(list.length?'Estas son opciones disponibles de '+c.categoria.toLowerCase()+'.':'No quedan más opciones disponibles en esta categoría con tus filtros.','recomendacion',list);
+ }
+ if(/\b(con|lleva|contiene)\s+pulpo\b/.test(qEarly)){
+ const list=products.filter(p=>/\bpulpo\b/.test(words(p.nombre+' '+(p.descripcion||'')))).slice(0,5);
+ return reply(list.length?'Estas opciones mencionan pulpo en la carta referencial. Confirma los ingredientes con cocina.':'No tengo información verificada sobre platos que contengan pulpo. Consulta al personal.','ingredientes',list);
+ }
+
  const mild=/\b(sin picante|no picante|nada picante|no quiero picante|no me gusta el picante)\b/.test(qEarly);
  if(mild&&!/\b(alerg\w*|intoleran\w*|celiac\w*|sin (?!picante\b)\w+|no como|no consumo|evito|vegan\w*|vegetarian\w*)\b/.test(qEarly)){c.picante=false;if(!c.preferencia.startsWith('restriccion:'))c.preferencia='sin picante';}
  else if(/\b(alerg\w*|intoleran\w*|sin|no como|no consumo|evito|no quiero|vegetarian\w*|vegan\w*|celiac\w*)\b/.test(t)&&!/^(sin limite|sin presupuesto|sin preferencias)$/.test(t)){
@@ -79,13 +103,13 @@ async function chat(req,res){
  return reply(matches.slice(0,5).map(p=>p.nombre+' — S/ '+p.precio.toFixed(2)+' · '+(p.disponible&&p.limitePedido>0?'Disponible':'No disponible')).join('\n')+(g.accion==='agregar'?'\nPulsa Ver y agregar para confirmar la cantidad.':''),'disponibilidad',matches.slice(0,5),m);
  }
  if(['grupo','presupuesto','recomendar'].includes(g.accion)){
- if(g.personas!==null)c.personas=g.personas;
+ if(groupNow&&g.personas!==null)c.personas=g.personas;
  if(g.presupuesto!==null)c.presupuesto=g.presupuesto;
- if(g.categorias.length){c.grupoCategorias=g.categorias;c.categoria=g.categorias.length===1?g.categorias[0]:null;}
+ if(g.categorias.length){const chosen=focus?[focus]:g.categorias;c.grupoCategorias=groupNow?chosen:[];c.categoria=chosen.length===1?chosen[0]:null;}
  if(g.picante&&c.preferencia!=='sin picante')c.picante=true;
- if(g.accion==='grupo'&&c.presupuesto===null){c.esperando='presupuesto';return reply('Entendido'+(c.personas?', son '+c.personas+' personas':'')+'. ¿Cuál es su presupuesto total?','pedido_grupal',[],m);}
+ if(groupNow&&g.accion==='grupo'&&c.presupuesto===null){c.esperando='presupuesto';return reply('Entendido'+(c.personas?', son '+c.personas+' personas':'')+'. ¿Cuál es su presupuesto total?','pedido_grupal',[],m);}
  c.esperando=null;
- const cats=g.categorias.length?g.categorias:(c.grupoCategorias?.length?c.grupoCategorias:c.categoria?[c.categoria]:[]);
+ const cats=focus?[focus]:g.categorias.length?g.categorias:(c.grupoCategorias?.length?c.grupoCategorias:c.categoria?[c.categoria]:[]);
  const moreRequested=/\b(otras opciones|mas opciones|otra opcion|algo mas)\b/.test(words(texto));
  const pool=products.filter(p=>allowed(p)&&(c.presupuesto===null||p.precio<=c.presupuesto)&&(!moreRequested||!c.vistos.includes(p.id)));
  let selected=[],remaining=c.presupuesto===null?Infinity:Math.round(c.presupuesto*100);
@@ -96,8 +120,8 @@ async function chat(req,res){
  for(const row of ranked.recomendaciones||[]){const item=ids.get(row.id);if(item&&!selected.some(p=>p.id===item.id)&&Math.round(item.precio*100)<=remaining){selected.push(item);remaining-=Math.round(item.precio*100);}}
  };
  try{
- if(c.preferencia!=='sin picante'&&(g.picante||c.picante&&g.accion==='presupuesto'))await pick(pool.filter(p=>!/adicional/.test(words(p.nombre))&&/\b(picante|spicy|aji|chile)\b/.test(words(p.nombre+' '+p.descripcion))),'plato picante',1);
- if(cats.length){for(const cat of cats)await pick(pool.filter(p=>p.categoria===cat),cat,cats.length===1&&!c.personas?3:1);}
+ if(c.preferencia!=='sin picante'&&(g.picante||c.picante&&g.accion==='presupuesto'))await pick(pool.filter(p=>p.categoria!=='Guarniciones'&&!/adicional/.test(words(p.nombre))&&/\b(picante|spicy|aji|chile)\b/.test(words(p.nombre+' '+p.descripcion))),'plato picante',1);
+ if(cats.length&&(!g.picante||groupNow)){for(const cat of cats)await pick(pool.filter(p=>p.categoria===cat),cat,cats.length===1&&!c.personas?3:1);}
  else if(!g.picante||c.preferencia==='sin picante')await pick(pool,g.consulta||texto,3);
  }catch{return reply('No puedo recomendar ahora. Puedes usar la carta.','no_disponible',[],{iaDisponible:false});}
  c.vistos=[...(moreRequested?c.vistos:[]),...selected.map(p=>p.id)].slice(-30);
