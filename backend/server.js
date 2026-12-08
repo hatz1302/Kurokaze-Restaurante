@@ -36,6 +36,19 @@ mongoose.connect(MONGO_URI)
   .then(async () => {
     console.log('MongoDB conectado — Kurokaze');
     await seedDatabase();
+    const Intento = require('./src/models/IntentoPagoQR');
+    let expirando = false;
+    async function vencerPagos(){
+      if(expirando)return;
+      expirando=true;
+      try{await Intento.updateMany({estado:'PENDIENTE',venceEn:{$lte:new Date()}},{$set:{estado:'VENCIDO'}});}
+      catch(e){console.error('Error actualizando vencimientos QR:',e.message);}
+      finally{expirando=false;}
+    }
+    await vencerPagos();
+    const relojPagos=setInterval(vencerPagos,15000);
+    relojPagos.unref();
+    server.once('close',()=>clearInterval(relojPagos));
     server.listen(PORT, () => console.log(`Servidor Kurokaze corriendo en http://localhost:${PORT}`));
   })
   .catch((err) => { console.error('Error iniciando Kurokaze:', err.message); process.exit(1); });
