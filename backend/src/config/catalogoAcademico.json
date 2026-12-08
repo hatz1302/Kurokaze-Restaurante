@@ -1,0 +1,422 @@
+{
+  "Gyozas de cerdo (6u)": {
+    "descripcion": "Empanadillas japonesas de cerdo, seis piezas.",
+    "categoria": "Entrada"
+  },
+  "Edamame al sal de mar": {
+    "descripcion": "Vainas de edamame con sal de mar.",
+    "categoria": "Entrada"
+  },
+  "Tonkotsu Ramen": {
+    "descripcion": "Ramen de estilo tonkotsu, tradicionalmente de caldo de cerdo.",
+    "categoria": "Ramen"
+  },
+  "Katsu Curry con arroz": {
+    "descripcion": "Katsu acompañado de arroz y curry japonés.",
+    "categoria": "Fondos"
+  },
+  "Acevichado Roll (8u)": {
+    "descripcion": "Roll de ocho piezas de inspiración acevichada.",
+    "categoria": "Sushi & Makis"
+  },
+  "Nigiri Salmón Flameado (4u)": {
+    "descripcion": "Cuatro nigiris de salmón flameado.",
+    "categoria": "Sushi & Makis"
+  },
+  "Limonada de Yuzu": {
+    "descripcion": "Limonada de inspiración cítrica japonesa con yuzu.",
+    "categoria": "Bebidas"
+  },
+  "Matcha Latte Frío": {
+    "descripcion": "Bebida fría de estilo latte con matcha.",
+    "categoria": "Bebidas"
+  },
+  "Mochi de Helado": {
+    "descripcion": "Dulce japonés de masa de mochi con helado.",
+    "categoria": "Postres"
+  },
+  "Tiradito Miso": {
+    "descripcion": "Tiradito de inspiración japonesa con miso.",
+    "categoria": "Tiraditos"
+  },
+  "Tiradito Nikkei": {
+    "descripcion": "Tiradito de estilo nikkei, fusión peruano-japonesa.",
+    "categoria": "Tiraditos"
+  },
+  "Tiradito Cocona": {
+    "descripcion": "Tiradito de inspiración amazónica con cocona.",
+    "categoria": "Tiraditos"
+  },
+  "Tiradito Nikkori": {
+    "descripcion": "Tiradito especial de la casa, estilo nikkei.",
+    "categoria": "Tiraditos"
+  },
+  "Tiradito Jõnetsu": {
+    "descripcion": "Tiradito especial Jõnetsu de inspiración japonesa.",
+    "categoria": "Tiraditos"
+  },
+  "Tiradito Murazaki": {
+    "descripcion": "Tiradito especial Murazaki de la casa.",
+    "categoria": "Tiraditos"
+  },
+  "Misoshiru": {
+    "descripcion": "Sopa japonesa de estilo miso.",
+    "categoria": "Entrada"
+  },
+  "Gyozas": {
+    "descripcion": "Empanadillas de estilo japonés.",
+    "categoria": "Entrada"
+  },
+  "Age Gyozas": {
+    "descripcion": "Empanadillas japonesas de estilo frito.",
+    "categoria": "Entrada"
+  },
+  "Shake Taco": {
+    "descripcion": "Taco de inspiración japonesa, estilo shake.",
+    "categoria": "Entrada"
+  },
+  "Yakitori": {
+    "descripcion": "Brochetas de estilo yakitori.",
+    "categoria": "Entrada"
+  },
+  "Karaage": {
+    "descripcion": "Bocados de estilo karaage japonés.",
+    "categoria": "Entrada"
+  },
+  "Ebi Furai": {
+    "descripcion": "Langostinos de estilo empanizado japonés.",
+    "categoria": "Entrada"
+  },
+  "Ebi Delice": {
+    "descripcion": "Entrada especial de estilo ebi.",
+    "categoria": "Entrada"
+  },
+  "Kaen Gyoza": {
+    "descripcion": "Gyozas especiales Kaen de la casa.",
+    "categoria": "Entrada"
+  },
+  "Tartar de Atún": {
+    "descripcion": "Tartar de atún de inspiración japonesa.",
+    "categoria": "Entrada"
+  },
+  "Ebi Ramen (S)": {
+    "descripcion": "Ramen de estilo ebi, asociado a langostinos.",
+    "categoria": "Ramen"
+  },
+  "Tantan Ramen (S)": {
+    "descripcion": "Ramen estilo tantan, tradicionalmente de perfil picante.",
+    "categoria": "Ramen"
+  },
+  "Chashu Ramen (S)": {
+    "descripcion": "Ramen de estilo chashu.",
+    "categoria": "Ramen"
+  },
+  "Veggie Ramen (S)": {
+    "descripcion": "Ramen de inspiración vegetal; confirmar caldo e ingredientes.",
+    "categoria": "Ramen"
+  },
+  "Shoyu Ramen (S)": {
+    "descripcion": "Ramen de estilo shoyu, tradicionalmente con soja.",
+    "categoria": "Ramen"
+  },
+  "Tonkotsu Ramen (S)": {
+    "descripcion": "Ramen estilo tonkotsu en presentación S.",
+    "categoria": "Ramen"
+  },
+  "Miso Ramen (S)": {
+    "descripcion": "Ramen de estilo miso.",
+    "categoria": "Ramen"
+  },
+  "Shio Ramen (S)": {
+    "descripcion": "Ramen de estilo shio, tradicionalmente de perfil salino.",
+    "categoria": "Ramen"
+  },
+  "Bajiru Ramen (S)": {
+    "descripcion": "Ramen especial Bajiru de la casa.",
+    "categoria": "Ramen"
+  },
+  "Batayaki Ramen": {
+    "descripcion": "Ramen especial Batayaki de la casa.",
+    "categoria": "Ramen"
+  },
+  "Kare Ramen": {
+    "descripcion": "Ramen de inspiración curry japonés.",
+    "categoria": "Ramen"
+  },
+  "Maki Acevichado": {
+    "descripcion": "Maki de inspiración acevichada.",
+    "categoria": "Sushi & Makis"
+  },
+  "Maki Kiro": {
+    "descripcion": "Maki especial Kiro de la casa.",
+    "categoria": "Sushi & Makis"
+  },
+  "Maki Guacamole": {
+    "descripcion": "Maki de inspiración guacamole.",
+    "categoria": "Sushi & Makis"
+  },
+  "Tabla de Makis (1/2 Tabla)": {
+    "descripcion": "Media tabla de makis para degustar.",
+    "categoria": "Sushi & Makis"
+  },
+  "Tabla de Makis (1 Tabla)": {
+    "descripcion": "Tabla de makis para compartir.",
+    "categoria": "Sushi & Makis"
+  },
+  "Nigiri Sushi (3 Piezas)": {
+    "descripcion": "Selección de tres piezas de nigiri.",
+    "categoria": "Sushi & Makis"
+  },
+  "Nigiri Sushi (5 Piezas)": {
+    "descripcion": "Selección de cinco piezas de nigiri.",
+    "categoria": "Sushi & Makis"
+  },
+  "Nigiri Sushi (7 Piezas)": {
+    "descripcion": "Selección de siete piezas de nigiri.",
+    "categoria": "Sushi & Makis"
+  },
+  "Poke Salmón": {
+    "descripcion": "Poke de salmón.",
+    "categoria": "Pokes"
+  },
+  "Poke Atún": {
+    "descripcion": "Poke de atún.",
+    "categoria": "Pokes"
+  },
+  "Poke Karaage": {
+    "descripcion": "Poke de estilo karaage.",
+    "categoria": "Pokes"
+  },
+  "Hiyashi Chuka": {
+    "descripcion": "Fideos de estilo hiyashi chuka, tradicionalmente fríos.",
+    "categoria": "Fondos"
+  },
+  "Ceviche Nikkei": {
+    "descripcion": "Ceviche de inspiración nikkei.",
+    "categoria": "Fondos"
+  },
+  "Karameshi": {
+    "descripcion": "Fondo especial Karameshi de la casa.",
+    "categoria": "Fondos"
+  },
+  "Udebi": {
+    "descripcion": "Fondo especial Udebi de la casa.",
+    "categoria": "Fondos"
+  },
+  "Harusame Iricha": {
+    "descripcion": "Preparación de estilo harusame, fideos finos.",
+    "categoria": "Fondos"
+  },
+  "Chaufa Shimaya": {
+    "descripcion": "Arroz chaufa de inspiración japonesa.",
+    "categoria": "Fondos"
+  },
+  "Ebidon": {
+    "descripcion": "Donburi de estilo ebi.",
+    "categoria": "Fondos"
+  },
+  "Chicken Teriyaki": {
+    "descripcion": "Pollo de estilo teriyaki.",
+    "categoria": "Fondos"
+  },
+  "Kare Raisu": {
+    "descripcion": "Arroz con curry de estilo japonés.",
+    "categoria": "Fondos"
+  },
+  "Katsu Kare": {
+    "descripcion": "Katsu con curry japonés.",
+    "categoria": "Fondos"
+  },
+  "Chicken Katsu Kare": {
+    "descripcion": "Pollo katsu con curry japonés.",
+    "categoria": "Fondos"
+  },
+  "Chicken Katsu": {
+    "descripcion": "Pollo de estilo katsu empanizado.",
+    "categoria": "Fondos"
+  },
+  "Tonkatsu": {
+    "descripcion": "Cerdo de estilo tonkatsu empanizado.",
+    "categoria": "Fondos"
+  },
+  "Yakimeshi": {
+    "descripcion": "Arroz salteado de estilo japonés.",
+    "categoria": "Fondos"
+  },
+  "Katsudon": {
+    "descripcion": "Donburi de estilo katsudon.",
+    "categoria": "Fondos"
+  },
+  "Oyakodon": {
+    "descripcion": "Donburi de estilo oyakodon.",
+    "categoria": "Fondos"
+  },
+  "Omuraisu": {
+    "descripcion": "Arroz de estilo omuraisu.",
+    "categoria": "Fondos"
+  },
+  "Yakiramen": {
+    "descripcion": "Fideos ramen salteados de estilo japonés.",
+    "categoria": "Fondos"
+  },
+  "Yakiudon": {
+    "descripcion": "Fideos udon salteados.",
+    "categoria": "Fondos"
+  },
+  "Gyudon": {
+    "descripcion": "Donburi de estilo gyudon.",
+    "categoria": "Fondos"
+  },
+  "Gyupidon": {
+    "descripcion": "Donburi especial Gyupidon de la casa.",
+    "categoria": "Fondos"
+  },
+  "Yasaitame de Lomo": {
+    "descripcion": "Salteado de estilo japonés con lomo.",
+    "categoria": "Fondos"
+  },
+  "Yasaitame de Pollo": {
+    "descripcion": "Salteado de estilo japonés con pollo.",
+    "categoria": "Fondos"
+  },
+  "Kare Udon": {
+    "descripcion": "Fideos udon de inspiración curry.",
+    "categoria": "Fondos"
+  },
+  "Mabo Dofu": {
+    "descripcion": "Tofu estilo mabo, tradicionalmente de perfil picante.",
+    "categoria": "Fondos"
+  },
+  "Alitas (x6)": {
+    "descripcion": "Seis alitas para compartir o degustar.",
+    "categoria": "Alitas"
+  },
+  "Alitas (x12)": {
+    "descripcion": "Doce alitas para compartir.",
+    "categoria": "Alitas"
+  },
+  "Alitas (x18)": {
+    "descripcion": "Dieciocho alitas para compartir.",
+    "categoria": "Alitas"
+  },
+  "Arroz": {
+    "descripcion": "Porción adicional de arroz.",
+    "categoria": "Guarniciones"
+  },
+  "Fideo Ramen": {
+    "descripcion": "Porción adicional de fideos ramen.",
+    "categoria": "Guarniciones"
+  },
+  "Fideo Udon": {
+    "descripcion": "Porción adicional de fideos udon.",
+    "categoria": "Guarniciones"
+  },
+  "Ensalada": {
+    "descripcion": "Guarnición de ensalada.",
+    "categoria": "Guarniciones"
+  },
+  "Cerdo (Adicional)": {
+    "descripcion": "Porción adicional de cerdo.",
+    "categoria": "Guarniciones"
+  },
+  "Pollo (Adicional)": {
+    "descripcion": "Porción adicional de pollo.",
+    "categoria": "Guarniciones"
+  },
+  "Picante (Adicional)": {
+    "descripcion": "Adicional de picante para acompañar.",
+    "categoria": "Guarniciones"
+  },
+  "Huevo (Adicional)": {
+    "descripcion": "Porción adicional de huevo.",
+    "categoria": "Guarniciones"
+  },
+  "Chashu (Adicional)": {
+    "descripcion": "Porción adicional de chashu.",
+    "categoria": "Guarniciones"
+  },
+  "Tofu Frito (Adicional)": {
+    "descripcion": "Porción adicional de tofu frito.",
+    "categoria": "Guarniciones"
+  },
+  "Lomo (Adicional)": {
+    "descripcion": "Porción adicional de lomo.",
+    "categoria": "Guarniciones"
+  },
+  "Ebi Ramen Adicional": {
+    "descripcion": "Adicional de estilo ebi para ramen.",
+    "categoria": "Guarniciones"
+  },
+  "Ocha (Taza)": {
+    "descripcion": "Taza de té japonés estilo ocha.",
+    "categoria": "Bebidas"
+  },
+  "Ocha (Jarra)": {
+    "descripcion": "Jarra de té japonés estilo ocha.",
+    "categoria": "Bebidas"
+  },
+  "Matcha (Taza)": {
+    "descripcion": "Taza de té matcha.",
+    "categoria": "Bebidas"
+  },
+  "Matcha (Jarra)": {
+    "descripcion": "Jarra de té matcha.",
+    "categoria": "Bebidas"
+  },
+  "Mugicha (Taza)": {
+    "descripcion": "Taza de infusión japonesa de estilo mugicha.",
+    "categoria": "Bebidas"
+  },
+  "Mugicha (Jarra)": {
+    "descripcion": "Jarra de infusión japonesa de estilo mugicha.",
+    "categoria": "Bebidas"
+  },
+  "Soda Frutos del Bosque": {
+    "descripcion": "Soda de frutos del bosque.",
+    "categoria": "Bebidas"
+  },
+  "Soda Melón y Jengibre": {
+    "descripcion": "Soda de melón y jengibre.",
+    "categoria": "Bebidas"
+  },
+  "Soda Piña y Kyuri": {
+    "descripcion": "Soda de piña y kyuri.",
+    "categoria": "Bebidas"
+  },
+  "Jarra Maracuyá": {
+    "descripcion": "Jarra de bebida de maracuyá.",
+    "categoria": "Bebidas"
+  },
+  "Jarra Limonada": {
+    "descripcion": "Jarra de limonada.",
+    "categoria": "Bebidas"
+  },
+  "Jarra Arándano": {
+    "descripcion": "Jarra de bebida de arándano.",
+    "categoria": "Bebidas"
+  },
+  "Ramune de Sabores": {
+    "descripcion": "Gaseosa japonesa Ramune de sabores.",
+    "categoria": "Bebidas"
+  },
+  "Inca Kola / Coca Cola / Sprite": {
+    "descripcion": "Selección de gaseosas Inca Kola, Coca Cola o Sprite.",
+    "categoria": "Bebidas"
+  },
+  "Agua Mineral": {
+    "descripcion": "Agua mineral.",
+    "categoria": "Bebidas"
+  },
+  "Sake": {
+    "descripcion": "Bebida alcohólica japonesa de estilo sake.",
+    "categoria": "Bebidas"
+  },
+  "Cerveza Orion / Asahi / Kirin": {
+    "descripcion": "Selección de cervezas japonesas Orion, Asahi o Kirin.",
+    "categoria": "Bebidas"
+  },
+  "Cheesecake Japonés": {
+    "descripcion": "Pastel de queso de estilo japonés.",
+    "categoria": "Postres"
+  }
+}
