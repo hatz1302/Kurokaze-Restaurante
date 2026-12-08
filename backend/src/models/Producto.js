@@ -27,6 +27,7 @@ const productoSchema = new mongoose.Schema(
       enum: CATEGORIAS_VALIDAS,
       default: 'Ramen & Platos',
     },
+    costoAcademico: { type: Number, default: null, min: 0, validate: v => v == null || Number.isFinite(v) },
     descripcion: { type: String, trim: true, maxlength: 1000, default: '' },
     imagenUrl: { type: String, trim: true, maxlength: 2048, default: '' },
     modoStock: { type: String, enum: ['SinControl', 'Receta', 'Unidades', 'Mixto'], default: 'Unidades' },
