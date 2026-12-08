@@ -244,13 +244,13 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   setEdicion(null);setAviso('Comentario actualizado');
  }
  const impedimento=!!error||!carrito.length||conflictos.length>0||carrito.some(l=>{const p=productos.find(x=>x.id===l.productoId);return !p||acumuladas(l.productoId)>limite(p)||(l.precioInicial!==undefined&&l.precioInicial!==p.precio);});
- async function enviar(resultado?:'APROBADO'|'RECHAZADO'|'VENCIDO'){
+ async function enviar(resultado?:'APROBADO'|'RECHAZADO'|'VENCIDO',silencioso=false){
   if(bloqueo.current||!qrId)return;
   const storageKey='kurokaze:checkout:v1:'+qrId;
-  bloqueo.current=true;setEnviando(true);
+  bloqueo.current=true;if(!silencioso)setEnviando(true);
   try{
    const pendiente=JSON.parse(localStorage.getItem(storageKey)||'null');
-   if(!pendiente&&impedimento)return;
+   if(!pendiente&&impedimento){setAviso('Revisa el carrito, los precios y la disponibilidad antes de pagar.');return;}
    const items=pendiente?.items||carrito.map(l=>({productoId:l.productoId,cantidad:l.cantidad,nota:l.nota,precioUnitario:productos.find(p=>p.id===l.productoId)!.precio}));
    const clave=pendiente?.clave||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
    const metodoIntento=pendiente?pendiente.metodo:metodo;
@@ -265,12 +265,12 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
    };
    let d;
    try { d=await post(base,{clave,items,metodo:metodoIntento}); } catch(e) {
-    if([400,404,409].includes((e as {status?:number}).status||0)) localStorage.removeItem(storageKey);
+    if(!pendiente&&[400,404,409].includes((e as {status?:number}).status||0)) localStorage.removeItem(storageKey);
     throw e;
    }
    if(d.estado==='PENDIENTE'){
     if(!resultado||d.metodo==='Efectivo'&&resultado==='APROBADO'){const ms=Math.max(0,Date.parse(d.venceEn)-Date.parse(d.servidorAhora));
-     setRestante(Math.ceil(ms/1000));setSimulacion({metodo:d.metodo||null,totalCentimos:d.totalCentimos,venceEn:Date.now()+ms});return;}
+     setRestante(Math.ceil(ms/1000));setSimulacion({metodo:d.metodo||null,totalCentimos:d.totalCentimos,venceEn:Date.now()+ms});setAviso('');return;}
     const aprobado=resultado==='APROBADO';
     try { d=await post(base+(aprobado?'/confirmar':'/fallido'),aprobado?{clave}:{clave,resultado}); } catch(e) {
      if((e as {status?:number}).status===409) d=await post(base+'/fallido',{clave,resultado:'RECHAZADO'});
@@ -289,6 +289,8 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   }catch(e){setAviso((e instanceof Error?e.message:'No se pudo verificar el pago')+'. Reintenta para recuperar el mismo intento.');}
   finally{bloqueo.current=false;setEnviando(false);}
  }
+ const enviarRef=useRef(enviar);
+ useEffect(()=>{enviarRef.current=enviar;});
  const recuperarPago=useRef(false);
  useEffect(()=>{
   if(recuperarPago.current||!qrId||!carta)return;
@@ -297,20 +299,20 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
    const p=JSON.parse(localStorage.getItem('kurokaze:checkout:v1:'+qrId)||'null');
    if(p?.clave&&Array.isArray(p.items)){
     if(opcionesPago.some(o=>o.nombre===p.metodo))setMetodo(p.metodo);
-    setVerOrden(true);setVerPago(true);void enviar();
+    setVerOrden(true);setVerPago(true);void enviarRef.current();
    }
   }catch{setAviso('No se pudo recuperar el intento de pago guardado.');}
  },[qrId,carta]);
  useEffect(()=>{
-  if(simulacion?.metodo!=='Efectivo'||enviando||restante===0)return;
-  const timer=window.setTimeout(()=>void enviar(),5000);
-  return ()=>window.clearTimeout(timer);
- },[simulacion,enviando,restante===0]);
+  if(simulacion?.metodo!=='Efectivo'||enviando)return;
+  const timer=window.setInterval(()=>void enviarRef.current(undefined,true),5000);
+  return ()=>window.clearInterval(timer);
+ },[simulacion,enviando]);
  const vencimientoConsultado=useRef<number|null>(null);
  useEffect(()=>{
   if(!simulacion||restante!==0||enviando||vencimientoConsultado.current===simulacion.venceEn)return;
   vencimientoConsultado.current=simulacion.venceEn;
-  void enviar();
+  void enviarRef.current();
  },[simulacion,restante,enviando]);
  function inicio(){setVerPago(false);setVerSeguimiento(false);setEdicion(null);setVerOrden(false);setAviso('');setCategoria(null);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
  function abrirCategoria(cat:string){setCategoria(cat);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
