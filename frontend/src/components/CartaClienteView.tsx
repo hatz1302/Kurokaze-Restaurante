@@ -295,18 +295,19 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  }
  const enviarRef=useRef(enviar);
  useEffect(()=>{enviarRef.current=enviar;});
- const recuperarPago=useRef(false);
  useEffect(()=>{
-  if(recuperarPago.current||!qrId)return;
-  recuperarPago.current=true;
-  try{
-   const p=JSON.parse(localStorage.getItem('kurokaze:checkout:v1:'+qrId)||'null');
-   if(p?.clave&&Array.isArray(p.items)){
-    if(opcionesPago.some(o=>o.nombre===p.metodo))setMetodo(p.metodo);
-    setVerOrden(true);setVerPago(true);void enviarRef.current();
-   }
-  }catch{setAviso('No se pudo recuperar el intento de pago guardado.');}
- },[qrId,carta]);
+  if(!qrId)return;
+  const timer=window.setTimeout(()=>{
+   try{
+    const p=JSON.parse(localStorage.getItem('kurokaze:checkout:v1:'+qrId)||'null');
+    if(p?.clave&&Array.isArray(p.items)){
+     if(opcionesPago.some(o=>o.nombre===p.metodo))setMetodo(p.metodo);
+     setVerOrden(true);setVerPago(true);void enviarRef.current();
+    }
+   }catch{setAviso('No se pudo recuperar el intento de pago guardado.');}
+  },0);
+  return ()=>window.clearTimeout(timer);
+ },[qrId]);
  useEffect(()=>{
   if(simulacion?.metodo!=='Efectivo'||enviando)return;
   const timer=window.setInterval(()=>void enviarRef.current(undefined,true),5000);
