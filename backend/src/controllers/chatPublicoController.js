@@ -43,10 +43,10 @@ async function chat(req,res){
  if(/^(reiniciar|empezar de nuevo|olvida todo)$/.test(t))return reply('Empecemos de nuevo. ¿Qué te provoca?');
  const qEarly=words(texto);
  const mild=/\b(sin picante|no picante|nada picante|no quiero picante|no me gusta el picante)\b/.test(qEarly);
- if(mild){c.picante=false;if(!c.preferencia.startsWith('restriccion:'))c.preferencia='sin picante';}
+ if(mild&&!/\b(alerg\w*|intoleran\w*|celiac\w*|sin (?!picante\b)\w+|no como|no consumo|evito|vegan\w*|vegetarian\w*)\b/.test(qEarly)){c.picante=false;if(!c.preferencia.startsWith('restriccion:'))c.preferencia='sin picante';}
  else if(/\b(alerg\w*|intoleran\w*|sin|no como|no consumo|evito|no quiero|vegetarian\w*|vegan\w*|celiac\w*)\b/.test(t)&&!/^(sin limite|sin presupuesto|sin preferencias)$/.test(t)){
  c.preferencia='restriccion: '+texto.slice(0,130);return reply('Consulta al personal sobre tu restricción alimentaria. La carta no garantiza ingredientes ni ausencia de alérgenos.','preferencias');}
- if(c.preferencia==='restriccion: y sin picante¡'||/^restriccion: .*sin picante[!¡.? ]*$/.test(c.preferencia)&&!/\b(alerg|intoleran)/.test(norm(c.preferencia))){c.preferencia='sin picante';c.picante=false;}
+ if(/^restriccion: (?:y )?sin picante[!¡.? ]*$/.test(norm(c.preferencia))){c.preferencia='sin picante';c.picante=false;}
  const restricted=c.preferencia.startsWith('restriccion:');
  const spicyProduct=p=>/\b(picante|spicy|aji|chile)\b/.test(words(p.nombre+' '+(p.descripcion||'')));
  const allowed=p=>p.disponible&&p.limitePedido>0&&(c.preferencia!=='sin picante'||!spicyProduct(p));
