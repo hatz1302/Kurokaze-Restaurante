@@ -69,6 +69,7 @@ export default function App() {
           }
         />
         <Route path="/cocina/stock" element={<RutaProtegida rol="Cocinero"><StockPlatosView /></RutaProtegida>} />
+        <Route path="/admin/trabajadores" element={<RutaProtegida rol="Admin"><AdminLayout /></RutaProtegida>} />
         <Route path="/admin/mesas" element={<RutaProtegida rol="Admin"><AdminLayout /></RutaProtegida>} />
         <Route path="/admin/productos" element={<RutaProtegida rol="Admin"><AdminLayout /></RutaProtegida>} />
         <Route path="/admin/inventario" element={<RutaProtegida rol="Admin"><AdminLayout /></RutaProtegida>} />
