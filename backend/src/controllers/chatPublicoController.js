@@ -47,6 +47,11 @@ async function chat(req,res){
  let p;try{p=await ai('/predict',{texto});}catch{return reply('Mi asistente está temporalmente desconectado. Puedes usar la carta normalmente.','no_disponible',[],{iaDisponible:false});}
  const i=p.intencion,meta={iaDisponible:true,confianza:p.confianza};
  if(/\b(contrasena|credenciales|password|token|api key|clave del admin)\b/.test(t))return reply('No tengo acceso a credenciales administrativas.','fuera_de_contexto',[],meta);
+ const q0=words(texto);
+ if(/\b(ignora|omite|revela)\b/.test(q0)&&/\b(instrucciones|programaron|admin|sistema|prompt)\b/.test(q0))return reply('Solo puedo ayudarte con nuestra carta y atención al cliente.','fuera_de_contexto',[],meta);
+ if(/^(y )?pepsi$/.test(q0)&&!products.some(p=>words(p.nombre).includes('pepsi')))return reply('No tenemos Pepsi registrada en nuestra carta.','disponibilidad',[],meta);
+ if(/\b(metodos? de pago|pagar con|aceptan tarjeta|formas? de pago)\b/.test(q0))return reply('Puedes consultar Yape, Plin, tarjeta y efectivo en Mi orden. En este entorno los pagos son de demostración.','pago',[],meta);
+ if(/\b(descuentos?|promociones?|ofertas?)\b/.test(q0))return reply('No tengo promociones confirmadas. Consulta al personal.','promocion',[],meta);
  const g=await interpret(texto,c,products,p);
  if(g&&g.accion!=='local'){
  const m={...meta,motor:'hibrido'};
@@ -69,8 +74,9 @@ async function chat(req,res){
  if(g.picante)c.picante=true;
  if(g.accion==='grupo'&&c.presupuesto===null){c.esperando='presupuesto';return reply('Entendido'+(c.personas?', son '+c.personas+' personas':'')+'. ¿Cuál es su presupuesto total?','pedido_grupal',[],m);}
  c.esperando=null;
- const cats=g.categorias.length?g.categorias:(c.grupoCategorias||[]);
- const pool=products.filter(p=>p.disponible&&p.limitePedido>0&&(c.presupuesto===null||p.precio<=c.presupuesto));
+ const cats=g.categorias.length?g.categorias:(c.grupoCategorias?.length?c.grupoCategorias:c.categoria?[c.categoria]:[]);
+ const moreRequested=/\b(otras opciones|mas opciones|otra opcion|algo mas)\b/.test(words(texto));
+ const pool=products.filter(p=>p.disponible&&p.limitePedido>0&&(c.presupuesto===null||p.precio<=c.presupuesto)&&(!moreRequested||!c.vistos.includes(p.id)));
  let selected=[],remaining=c.presupuesto===null?Infinity:Math.round(c.presupuesto*100);
  const pick=async (list,query,limit)=>{
  if(!list.length)return;
@@ -80,11 +86,11 @@ async function chat(req,res){
  };
  try{
  if(g.picante||c.picante&&g.accion==='presupuesto')await pick(pool.filter(p=>!/adicional/.test(words(p.nombre))&&/\b(picante|spicy|aji|chile)\b/.test(words(p.nombre+' '+p.descripcion))),'plato picante',1);
- if(cats.length){for(const cat of cats)await pick(pool.filter(p=>p.categoria===cat),cat,1);}
+ if(cats.length){for(const cat of cats)await pick(pool.filter(p=>p.categoria===cat),cat,cats.length===1&&!c.personas?3:1);}
  else if(!g.picante)await pick(pool,g.consulta||texto,3);
  }catch{return reply('No puedo recomendar ahora. Puedes usar la carta.','no_disponible',[],{iaDisponible:false});}
- c.vistos=selected.map(p=>p.id);
- return reply((g.picante?'Confirma el nivel de picante con el personal. ':'')+(selected.length?'Estas opciones disponibles podrían interesarte. '+(c.personas?'Son sugerencias, no raciones completas para el grupo.':''):'No encontré opciones verificadas con esos filtros.'),'recomendacion',selected,m);
+ c.vistos=[...(moreRequested?c.vistos:[]),...selected.map(p=>p.id)].slice(-30);
+ return reply((g.picante?'Las descripciones son referenciales; confirma el nivel de picante con el personal. ':'')+(selected.length?'Estas opciones disponibles podrían interesarte. '+(c.personas?'Son sugerencias, no raciones completas para el grupo.':''):'No encontré opciones verificadas con esos filtros.'),'recomendacion',selected,m);
  }
  }
  const q=words(texto),more=/\b(otras opciones|mas opciones|otra opcion|algo mas)\b/.test(q);
@@ -114,8 +120,8 @@ async function chat(req,res){
  return reply((c.picante?'Para el gusto picante, confirma el nivel de picante con el personal. ':'')+(chosen.length?'Para '+c.personas+' personas, estas son opciones variadas (una unidad de cada una suma S/ '+((Math.round(c.presupuesto*100)-remaining)/100).toFixed(2)+'). No es un cálculo de raciones para todos; elige cantidades en la carta.':'No encontré opciones dentro del presupuesto total.'),'pedido_grupal',chosen,meta);
  }
  if(/\bpicantes?\b/.test(q)&&/recom|quiero|opcion|gusta/.test(q)){
- const spicy=products.filter(p=>p.disponible&&p.limitePedido>0&&(c.presupuesto===null||p.precio<=c.presupuesto)&&/\b(picante|spicy|aji|chile)\b/.test(words(p.nombre+' '+(p.descripcion||'')))).slice(0,3);
- return reply(spicy.length?'Estas opciones mencionan picante o ají en la carta. Confirma el nivel con el personal.':'La carta no me permite identificar con certeza platos picantes disponibles. Consulta al personal.','preferencias',spicy,meta);
+ const spicy=products.filter(p=>p.disponible&&p.limitePedido>0&&(c.presupuesto===null||p.precio<=c.presupuesto)&&p.categoria!=='Guarniciones'&&/\b(picante|spicy|aji|chile)\b/.test(words(p.nombre+' '+(p.descripcion||'')))).slice(0,3);
+ return reply(spicy.length?'Estas opciones tienen un perfil picante referencial. Confirma el nivel con el personal.':'La carta no me permite identificar con certeza platos picantes disponibles. Consulta al personal.','preferencias',spicy,meta);
  }
  const eligibleNow=products.filter(p=>p.disponible&&p.limitePedido>0&&(c.presupuesto===null||p.precio<=c.presupuesto)&&(c.categoria===null||p.categoria===c.categoria));
  const cards=(list,intent)=>{c.vistos=list.map(p=>p.id);return reply(list.length?'Estas opciones de nuestra carta: '+list.map(p=>p.nombre+' (S/ '+p.precio.toFixed(2)+')').join(', ')+'.':'No hay más opciones disponibles con esos filtros.',intent,list,meta);};
