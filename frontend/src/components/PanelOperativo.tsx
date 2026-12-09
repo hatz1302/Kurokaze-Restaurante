@@ -116,14 +116,14 @@ function PagosEfectivo({token}:{token:string}){
   finally{bloqueo.current=false;setOcupado(false);}
  }
  return <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-5 space-y-4 print:hidden">
-  <div className="flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">Pagos QR en efectivo</h3><p className="text-sm text-neutral-400">Operaciones de prueba · Actualización cada 5 segundos</p></div><span className="rounded-full bg-amber-500/15 text-amber-300 px-3 py-1">{pagos.length} pendientes</span></div>
+  <div className="flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">Pagos QR en efectivo</h3><p className="text-sm text-neutral-400">Operaciones de prueba · Actualización cada 5 segundos</p></div><span className="rounded-full bg-[var(--kuro-gold)]/15 text-amber-300 px-3 py-1">{pagos.length} pendientes</span></div>
   {error&&<p role="alert" className="text-amber-300 text-sm">{error}</p>}
   {!pagos.length&&<p className="text-sm text-neutral-400">No hay solicitudes pendientes.</p>}
   <div className="grid gap-3 lg:grid-cols-2">{pagos.map(p=><article key={p.id} className="rounded-xl border border-white/10 p-4 space-y-3 min-w-0">
    <div className="flex flex-wrap justify-between gap-2"><strong>Mesa {p.mesa}</strong><strong>{money(p.totalCentimos/100)}</strong></div>
    <p className="text-xs text-neutral-400">Vence a las {new Date(p.venceEn).toLocaleTimeString('es-PE')}</p>
    <div className="space-y-2 border-y border-white/10 py-3">{p.items.map((i,j)=><div key={j} className="break-words"><p>{i.cantidad} × {i.nombre}</p>{i.nota&&<p className="text-xs text-neutral-400">{i.nota}</p>}</div>)}</div>
-   {seleccion===p.id?<div className="space-y-3"><p>¿Confirmas la recepción de {money(p.totalCentimos/100)} en efectivo de prueba?</p><button disabled={ocupado} onClick={()=>void confirmar(p.id)} className="w-full rounded-xl bg-emerald-700 px-4 py-3 text-white">Sí, confirmar recepción</button><button disabled={ocupado} onClick={()=>setSeleccion(null)} className="w-full rounded-xl border border-white/10 px-4 py-2">Volver</button></div>:<button disabled={ocupado||!!error} onClick={()=>setSeleccion(p.id)} className="w-full rounded-xl bg-amber-500 px-4 py-3 !text-stone-900 font-bold">Confirmar pago recibido</button>}
+   {seleccion===p.id?<div className="space-y-3"><p>¿Confirmas la recepción de {money(p.totalCentimos/100)} en efectivo de prueba?</p><button disabled={ocupado} onClick={()=>void confirmar(p.id)} className="w-full rounded-xl bg-emerald-700 px-4 py-3 text-white">Sí, confirmar recepción</button><button disabled={ocupado} onClick={()=>setSeleccion(null)} className="w-full rounded-xl border border-white/10 px-4 py-2">Volver</button></div>:<button disabled={ocupado||!!error} onClick={()=>setSeleccion(p.id)} className="w-full rounded-xl bg-[var(--kuro-gold)] px-4 py-3 !text-stone-900 font-bold">Confirmar pago recibido</button>}
   </article>)}</div>
  </section>;
 }
@@ -562,15 +562,15 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
       : 0;
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100 text-left">
+    <div className="kuro-staff kuro-interactions min-h-screen bg-neutral-950 text-neutral-100 text-left">
       <header className="border-b border-white/10 bg-neutral-900/80 backdrop-blur sticky top-0 z-20 print:hidden">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-400">
+            <div className="p-2 rounded-xl bg-[var(--kuro-gold)]/15 border border-amber-400/30 text-[var(--kuro-gold)]">
               <Flame className="w-5 h-5" />
             </div>
             <div>
-              <span className="font-jp-sub block text-[10px] tracking-[0.3em] text-amber-400/90 font-semibold leading-none">
+              <span className="font-jp-sub block text-[10px] tracking-[0.3em] text-[var(--kuro-gold)]/90 font-semibold leading-none">
                 黒風 · クロカゼ
               </span>
               <span className="font-japonesa block font-extrabold tracking-[0.18em] text-lg sm:text-xl bg-gradient-to-r from-amber-100 via-amber-300 to-orange-400 bg-clip-text text-transparent leading-tight">
@@ -589,7 +589,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                 Ventas hoy: {money(totalVendidoHoy)}
               </span>
             )}
-            <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-medium">
+            <span className="px-3 py-1 rounded-full bg-[var(--kuro-gold)]/15 border border-amber-400/30 text-amber-300 text-xs font-medium">
               {usuario.nombre} · {usuario.rol}
             </span>
             <button
@@ -617,7 +617,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-semibold text-base flex items-center gap-2">
-                  <UtensilsCrossed className="w-4 h-4 text-amber-400" /> Mesas y Zonas
+                  <UtensilsCrossed className="w-4 h-4 text-[var(--kuro-gold)]" /> Mesas y Zonas
                 </h2>
                 <div className="flex items-center gap-1.5">
                   {(['TODOS', 1, 2, 3] as const).map((p) => (
@@ -626,7 +626,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                       onClick={() => setPisoActivo(p)}
                       className={`px-2.5 py-1 rounded-lg text-xs border transition cursor-pointer ${
                         pisoActivo === p
-                          ? 'bg-amber-500 text-neutral-950 font-semibold border-amber-400'
+                          ? 'bg-[var(--kuro-gold)] text-neutral-950 font-semibold border-amber-400'
                           : 'bg-white/5 text-neutral-300 border-white/10 hover:bg-white/10'
                       }`}
                     >
@@ -688,7 +688,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                     {ordenActivaMesa.origen === 'QR' && <p className="text-xs text-emerald-300">QR · Pago de prueba confirmado · Sin saldo pendiente</p>}
                     <p className="text-xs text-neutral-300">Comensales: {ordenActivaMesa.comensales ?? "Sin registrar"}</p>
                   </div>
-                  <span className="font-bold text-base text-amber-400">
+                  <span className="font-bold text-base text-[var(--kuro-gold)]">
                     {money(ordenActivaMesa.total)}
                   </span>
                 </div>
@@ -709,7 +709,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                         onClick={() => setSeccionCarta(sec)}
                         className={`px-2.5 py-1 rounded-full text-[11px] border transition cursor-pointer ${
                           seccionCarta === sec
-                            ? 'bg-amber-500 text-neutral-950 font-semibold border-amber-400'
+                            ? 'bg-[var(--kuro-gold)] text-neutral-950 font-semibold border-amber-400'
                             : 'bg-neutral-900 text-neutral-300 border-white/10 hover:bg-white/10'
                         }`}
                       >
@@ -748,7 +748,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                           <button
                             disabled={agotado || ordenActivaMesa.origen === 'QR' || ordenActivaMesa.estado !== 'CREADO'}
                             onClick={() => modificarCantidad(ordenActivaMesa, prod._id, 1)}
-                            className="p-1.5 rounded-lg bg-amber-500 disabled:bg-neutral-700 text-neutral-950 hover:bg-amber-400 cursor-pointer"
+                            className="p-1.5 rounded-lg bg-[var(--kuro-gold)] disabled:bg-neutral-700 text-neutral-950 hover:bg-[var(--kuro-gold)] cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" />
                           </button>
@@ -790,7 +790,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button
                       onClick={() => enviarOrdenACocina(ordenActivaMesa._id)}
-                      className="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="py-2.5 rounded-xl bg-[var(--kuro-gold)] hover:bg-[var(--kuro-gold)] text-neutral-950 font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" /> Enviar a Cocina
                     </button>
@@ -816,7 +816,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                     <p className="text-xs text-emerald-300">Saldo digital: {money(0)}</p>
                     <p className="text-sm text-amber-300">Saldo tradicional: {money(saldoTradicional)}</p>
                     {tradicionales.length === 0 && ordenActivaMesa.origen === 'QR' && grupoMesa.some(o=>o._id===anclaMesa && o.origen==='QR') && <button disabled={abriendo} className="w-full rounded-xl bg-white/10 py-2" onClick={()=>void abrirMesaYOrden(mesaSeleccionada.codigo,undefined,true)}>Agregar consumo tradicional</button>}
-                    <button disabled={!puedeCerrarQR} className="w-full rounded-xl bg-amber-500 text-neutral-950 py-2 disabled:opacity-40" onClick={()=>void gestionarQR(pedidosQR[0]._id,'cerrar')}>Liberar mesa</button>
+                    <button disabled={!puedeCerrarQR} className="w-full rounded-xl bg-[var(--kuro-gold)] text-neutral-950 py-2 disabled:opacity-40" onClick={()=>void gestionarQR(pedidosQR[0]._id,'cerrar')}>Liberar mesa</button>
                     {!puedeCerrarQR && <p className="text-xs text-neutral-400">Entrega todos los pedidos y liquida el saldo tradicional antes de liberar la mesa.</p>}
                   </div>
                 )}
@@ -836,7 +836,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
           {mostrarCocina && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 space-y-4 print:hidden">
               <h3 className="font-semibold text-sm flex items-center gap-2">
-                <ChefHat className="w-4 h-4 text-amber-400" /> Cocina ({ordenesCocina.length} en preparación)
+                <ChefHat className="w-4 h-4 text-[var(--kuro-gold)]" /> Cocina ({ordenesCocina.length} en preparación)
               </h3>
 
               {ordenesCocina.length === 0 ? (
@@ -880,7 +880,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                       onClick={() => setSeccionDisponibilidad(sec)}
                       className={`px-2 py-0.5 rounded-full text-[10px] border transition cursor-pointer ${
                         seccionDisponibilidad === sec
-                          ? 'bg-amber-500 text-neutral-950 font-semibold border-amber-400'
+                          ? 'bg-[var(--kuro-gold)] text-neutral-950 font-semibold border-amber-400'
                           : 'bg-neutral-900 text-neutral-300 border-white/10 hover:bg-white/10'
                       }`}
                     >
@@ -923,7 +923,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
             <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 space-y-4 print:hidden">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-sm flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-amber-400" /> Caja y Cobros ({ordenesPorCobrar.length} órdenes)
+                  <CreditCard className="w-4 h-4 text-[var(--kuro-gold)]" /> Caja y Cobros ({ordenesPorCobrar.length} órdenes)
                 </h3>
               </div>
 
@@ -941,7 +941,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                           onClick={() => setOrdenCajaId(ord._id)}
                           className={`px-3 py-1.5 rounded-xl text-xs border transition cursor-pointer ${
                             activa
-                              ? 'bg-amber-500 text-neutral-950 font-semibold border-amber-400'
+                              ? 'bg-[var(--kuro-gold)] text-neutral-950 font-semibold border-amber-400'
                               : 'bg-neutral-900 text-neutral-200 border-white/10 hover:bg-white/10'
                           }`}
                         >
@@ -988,7 +988,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                               onClick={() => setMetodoPago(m)}
                               className={`py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
                                 metodoPago === m
-                                  ? 'bg-amber-500 text-neutral-950 border-amber-400 font-semibold'
+                                  ? 'bg-[var(--kuro-gold)] text-neutral-950 border-amber-400 font-semibold'
                                   : 'bg-neutral-950 text-neutral-300 border-white/10 hover:bg-white/5'
                               }`}
                             >
@@ -1299,11 +1299,11 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
         </section>
       </main>
       {mesaPendiente && <dialog ref={dialogComensales} aria-labelledby="titulo-comensales" onCancel={e=>{e.preventDefault();if(!abriendo)setMesaPendiente(null);}} className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-amber-400/30 bg-neutral-900 p-6 text-neutral-100 backdrop:bg-black/70">
-        <h2 id="titulo-comensales" className="text-xl font-semibold text-amber-200">Abrir mesa {mesaPendiente.codigo}</h2>
+        <h2 id="titulo-comensales" className="text-xl font-semibold text-[#e1c997]">Abrir mesa {mesaPendiente.codigo}</h2>
         <p className="text-sm text-neutral-400 mt-2">¿Cuántas personas serán atendidas? Capacidad máxima: {mesaPendiente.capacidad}.</p>
         <div className="flex items-center justify-between gap-4 my-6"><button type="button" aria-label="Restar comensal" disabled={comensales<=1||abriendo} onClick={()=>setComensales(v=>v-1)} className="border border-white/20 rounded-xl p-3 disabled:opacity-30"><Minus/></button><div className="text-center"><p className="text-4xl font-semibold text-amber-300">{comensales}</p><p className="text-xs text-neutral-400">Comensales</p></div><button type="button" aria-label="Agregar comensal" disabled={comensales>=mesaPendiente.capacidad||abriendo} onClick={()=>setComensales(v=>v+1)} className="border border-white/20 rounded-xl p-3 disabled:opacity-30"><Plus/></button></div>
         {errorApertura&&<p role="alert" className="text-sm text-rose-300 mb-3">{errorApertura}</p>}
-        <div className="flex gap-3"><button type="button" disabled={abriendo} onClick={()=>setMesaPendiente(null)} className="flex-1 border border-white/20 rounded-lg p-3">Cancelar</button><button type="button" disabled={abriendo} onClick={()=>void abrirMesaYOrden(mesaPendiente.codigo,comensales)} className="flex-1 bg-amber-400 text-neutral-950 font-semibold rounded-lg p-3 disabled:opacity-50">{abriendo?'Abriendo...':'Abrir mesa'}</button></div>
+        <div className="flex gap-3"><button type="button" disabled={abriendo} onClick={()=>setMesaPendiente(null)} className="flex-1 border border-white/20 rounded-lg p-3">Cancelar</button><button type="button" disabled={abriendo} onClick={()=>void abrirMesaYOrden(mesaPendiente.codigo,comensales)} className="flex-1 bg-[var(--kuro-gold)] text-neutral-950 font-semibold rounded-lg p-3 disabled:opacity-50">{abriendo?'Abriendo...':'Abrir mesa'}</button></div>
       </dialog>}
     </div>
   );
