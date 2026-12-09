@@ -43,18 +43,18 @@ export function LoginView() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100 flex items-center justify-center p-4 sm:p-6">
+    <div className="kuro-staff kuro-interactions min-h-screen bg-neutral-950 text-neutral-100 flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-neutral-900 p-6 sm:p-8 shadow-xl">
         <div className="flex flex-col items-center text-center mb-5">
           <div className="flex flex-col items-center justify-center gap-3 w-full">
-            <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-400 ">
+            <div className="p-3 rounded-xl bg-[var(--kuro-gold)]/15 border border-amber-400/35 text-[var(--kuro-gold)] ">
               <Flame className="w-6 h-6" />
             </div>
             <div className="text-center w-full">
-              <span className="font-jp-sub block text-[11px] tracking-[0.35em] text-amber-400 font-semibold">
+              <span className="font-jp-sub block text-[11px] tracking-[0.35em] text-[var(--kuro-gold)] font-semibold">
                 黒風 · クロカゼ
               </span>
-              <span className="font-japonesa block text-2xl sm:text-3xl font-semibold tracking-[0.12em] text-amber-200 leading-tight">
+              <span className="font-japonesa block text-2xl sm:text-3xl font-semibold tracking-[0.12em] text-[#e1c997] leading-tight">
                 KUROKAZE
               </span>
             </div>
@@ -77,10 +77,12 @@ export function LoginView() {
 
         <form onSubmit={handleSubmit} className="space-y-4 text-left">
           <div>
-            <label className="block text-xs text-neutral-400 mb-1">Correo</label>
+            <label className="block text-sm text-neutral-300 mb-2" htmlFor="login-email">Correo</label>
             <div className="relative">
               <Mail className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
               <input
+                id="login-email"
+                autoComplete="username"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -91,10 +93,11 @@ export function LoginView() {
           </div>
 
           <div>
-            <label className="block text-xs text-neutral-400 mb-1">Contraseña</label>
+            <label className="block text-sm text-neutral-300 mb-2" htmlFor="login-password">Contraseña</label>
             <div className="relative">
               <Lock className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
               <input
+                id="login-password"
                 type={visible ? "text" : "password"}
                 autoComplete="current-password"
                 value={password}
@@ -102,7 +105,7 @@ export function LoginView() {
                 className="w-full rounded-xl bg-neutral-900 border border-white/10 pl-9 pr-12 py-2.5 text-sm text-neutral-100 focus:outline-none focus:border-amber-400"
                 required
               />
-              <button type="button" onClick={() => setVisible(v => !v)} aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={visible} className="absolute right-1 inset-y-0 px-3 flex items-center text-neutral-400 hover:text-amber-400">
+              <button type="button" onClick={() => setVisible(v => !v)} aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={visible} className="absolute right-1 inset-y-0 px-3 flex items-center text-neutral-400 hover:text-[var(--kuro-gold)]">
                 {visible ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
@@ -111,7 +114,7 @@ export function LoginView() {
           <button
             type="submit"
             disabled={cargando}
-            className="w-full rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-neutral-950 font-semibold py-2.5 text-sm transition cursor-pointer"
+            className="w-full rounded-xl bg-[var(--kuro-gold)] hover:bg-[var(--kuro-gold)] disabled:opacity-50 text-neutral-950 font-semibold py-2.5 text-sm transition cursor-pointer"
           >
             {cargando ? 'Iniciando sesión...' : 'Entrar a Kurokaze'}
           </button>
