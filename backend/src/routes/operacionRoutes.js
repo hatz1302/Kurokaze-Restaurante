@@ -96,6 +96,7 @@ router.post('/publico/carta/:qrId/seguimiento', pagoQR.seguimiento);
 router.post('/publico/carta/:qrId/chat', require('../controllers/chatPublicoController').chat);
 router.use(verificarToken);
 router.get('/admin/dashboard', permitirRol('Admin'), require('../controllers/dashboardController').dashboard);
+router.get('/pagos-qr/comprobantes/:id', permitirRol('Cajero','Admin'), pagoQR.comprobanteCaja);
 router.get('/pagos-qr/efectivo', permitirRol('Cajero','Admin'), pagoQR.listarEfectivo);
 router.post('/pagos-qr/efectivo/:id/confirmar', permitirRol('Cajero','Admin'), pagoQR.confirmarEfectivo);
 router.patch('/ordenes/:id/qr/entregar', permitirRol('Mozo','Admin'), pagoQR.entregar);
