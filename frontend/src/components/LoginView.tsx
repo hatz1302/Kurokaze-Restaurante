@@ -43,18 +43,18 @@ export function LoginView() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.04] p-7 shadow-xl">
+    <div className="min-h-screen bg-neutral-950 text-neutral-100 flex items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-neutral-900 p-6 sm:p-8 shadow-xl">
         <div className="flex flex-col items-center text-center mb-5">
           <div className="flex flex-col items-center justify-center gap-3 w-full">
-            <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.2)]">
+            <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-400 ">
               <Flame className="w-6 h-6" />
             </div>
             <div className="text-center w-full">
               <span className="font-jp-sub block text-[11px] tracking-[0.35em] text-amber-400 font-semibold">
                 黒風 · クロカゼ
               </span>
-              <span className="font-japonesa block text-2xl sm:text-3xl font-extrabold tracking-[0.16em] bg-gradient-to-r from-amber-100 via-amber-300 to-orange-400 bg-clip-text text-transparent leading-tight">
+              <span className="font-japonesa block text-2xl sm:text-3xl font-semibold tracking-[0.12em] text-amber-200 leading-tight">
                 KUROKAZE
               </span>
             </div>
@@ -66,7 +66,7 @@ export function LoginView() {
         </div>
 
         <p className="text-sm text-neutral-400 mb-6 text-center">
-          Inicia sesión con tu cuenta de staff para operar según tu rol.
+          Accede con tu cuenta para gestionar el restaurante.
         </p>
 
         {error && (
