@@ -223,13 +223,24 @@ async function seguimiento(req,res){
     if(!mesa)return res.status(404).json({message:'Mesa no encontrada'});
     const pagos=await Intento.find({mesa:mesa._id,clave:{$in:claves},estado:'CONFIRMADO'}).select('+clave +comprobante ordenConfirmada totalCentimos createdAt metodo').lean();
     const Orden=require('../models/Orden');
-    const ordenes=await Orden.find({_id:{$in:pagos.map(p=>p.ordenConfirmada)},origen:'QR'}).select('codigo estado items entregadoEn cerradoEn listaEn mesaCodigo').lean();
+    const ordenes=await Orden.find({_id:{$in:pagos.map(p=>p.ordenConfirmada)},origen:'QR'}).select('codigo estado items entregadoEn cerradoEn listaEn mesaCodigo pagoDigital.verificadoEn').lean();
     const mapa=new Map(ordenes.map(o=>[String(o._id),o]));
     return res.json({pedidos:pagos.flatMap(p=>{
       const o=mapa.get(String(p.ordenConfirmada));
       if(!o)return [];
-      return [{id:String(o._id),codigo:o.codigo,estado:o.entregadoEn?'ENTREGADO':o.estado==='LISTO'?'LISTO':o.estado==='EN_COCINA'?'EN_PREPARACION':'CONFIRMADO',items:o.items.map(i=>({nombre:i.nombre,cantidad:i.cantidad,nota:i.nota})),totalCentimos:p.totalCentimos,metodo:p.metodo||null,fecha:p.createdAt,cerrado:!!o.cerradoEn,comprobante:{tipo:p.comprobante?.tipo||'SIMPLE',documento:p.comprobante?.documento||'',nombre:p.comprobante?.nombre||'',direccion:p.comprobante?.direccion||'',numero:(p.comprobante?.tipo==='FACTURA'?'F-':'B-')+String(p._id),mesa:o.mesaCodigo,items:o.items.map(i=>({nombre:i.nombre,cantidad:i.cantidad,precioUnitario:i.precioUnitario}))}}];
+      return [{id:String(o._id),codigo:o.codigo,estado:o.entregadoEn?'ENTREGADO':o.estado==='LISTO'?'LISTO':o.estado==='EN_COCINA'?'EN_PREPARACION':'CONFIRMADO',items:o.items.map(i=>({nombre:i.nombre,cantidad:i.cantidad,nota:i.nota})),totalCentimos:p.totalCentimos,metodo:p.metodo||null,fecha:o.pagoDigital?.verificadoEn||p.createdAt,cerrado:!!o.cerradoEn,comprobante:{tipo:p.comprobante?.tipo||'SIMPLE',documento:p.comprobante?.documento||'',nombre:p.comprobante?.nombre||'',direccion:p.comprobante?.direccion||'',numero:(p.comprobante?.tipo==='FACTURA'?'F-':'B-')+String(p._id),mesa:o.mesaCodigo,items:o.items.map(i=>({nombre:i.nombre,cantidad:i.cantidad,precioUnitario:i.precioUnitario}))}}];
     })});
   }catch{return res.status(500).json({message:'No se pudo consultar el seguimiento'});}
 }
-module.exports={iniciar,finalizarFallido,confirmar,confirmarEfectivo,listarEfectivo,entregar,cerrar,seguimiento};
+async function comprobanteCaja(req,res){
+  res.set('Cache-Control','no-store');
+  if(!['Cajero','Admin'].includes(req.usuario?.rol))return res.status(403).json({message:'Acceso denegado'});
+  if(!/^[a-f0-9]{24}$/i.test(req.params.id))return res.status(400).json({message:'ID inválido'});
+  try{
+    const p=await Intento.findOne({ordenConfirmada:req.params.id,estado:'CONFIRMADO'}).select('+comprobante').lean();
+    const o=await require('../models/Orden').findOne({_id:req.params.id,origen:'QR'}).lean();
+    if(!p||!o)return res.status(404).json({message:'Comprobante no encontrado'});
+    return res.json({tipo:p.comprobante?.tipo||'SIMPLE',documento:p.comprobante?.documento||'',nombre:p.comprobante?.nombre||'',direccion:p.comprobante?.direccion||'',numero:(p.comprobante?.tipo==='FACTURA'?'F-':'B-')+String(p._id),mesa:o.mesaCodigo,items:o.items.map(i=>({nombre:i.nombre,cantidad:i.cantidad,precioUnitario:i.precioUnitario})),totalCentimos:p.totalCentimos,metodo:p.metodo,fecha:o.pagoDigital?.verificadoEn||p.createdAt});
+  }catch{return res.status(500).json({message:'No se pudo consultar el comprobante'});}
+}
+module.exports={comprobanteCaja,iniciar,finalizarFallido,confirmar,confirmarEfectivo,listarEfectivo,entregar,cerrar,seguimiento};
