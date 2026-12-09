@@ -12,51 +12,155 @@ Sistema web académico de gestión de restaurante-bar con atención por mesas, c
 - Autenticación: JWT y bcrypt.
 - Comunicación en tiempo real: Socket.IO.
 
-## Requisitos
+## Manual de instalación desde cero (Windows)
 
-- Git.
-- Node.js y npm (entorno probado: Node 26.13.0, npm 11.20.0).
-- MongoDB instalado y ejecutándose en el puerto 27017, con Replica Set local `rs0` para las transacciones.
-- VS Code opcional.
-- Conexión a Internet para instalar dependencias.
+Seguir los pasos en orden. Se requiere acceso al repositorio y conexión a Internet para descargar programas y dependencias. No se necesita Docker, Atlas, una API de SUNAT ni una cuenta Gemini.
 
-No se requiere Docker. Gemini es opcional; para el asistente híbrido configura GEMINI_API_KEY y GEMINI_MODEL en backend/.env. El servicio Python se inicia por separado.
+### 1. Instalar los programas
 
-## Preparación de MongoDB
+| Programa | Versión / indicación | Descarga oficial |
+| --- | --- | --- |
+| Git | Windows x64, agregar al PATH | [Git](https://git-scm.com/download/win) |
+| Node.js y npm | Entorno registrado: Node 26.13.0 y npm 11.20.0; usar instalador Windows x64 de una versión compatible | [Node.js](https://nodejs.org/en/download) |
+| MongoDB Community Server | Versión compatible con Windows y replica sets; instalar como servicio MongoDB | [MongoDB](https://www.mongodb.com/try/download/community) |
+| MongoDB Shell | mongosh para Windows x64, agregar al PATH | [mongosh](https://www.mongodb.com/try/download/shell) |
+| Python | 3.12 x64, incluir lanzador py | [Python para Windows](https://www.python.org/downloads/windows/) |
+| VS Code | Opcional | [VS Code](https://code.visualstudio.com/download) |
 
-Para una instalación local de desarrollo, configura `replication.replSetName: rs0` en el archivo mongod.cfg (bloque YAML `replication:` con `replSetName: rs0` indentado dos espacios). Si ya tienes datos, detén la aplicación y respalda los datos con MongoDB detenido antes de editar la configuración. Reinicia el servicio y, solo si el conjunto aún no está inicializado, ejecuta:
+MongoDB Compass es opcional. Abrir una nueva terminal PowerShell después de instalar y comprobar:
 
-```bash
-mongosh --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]})"
-mongosh --eval "db.hello()"
+```powershell
+git --version
+node --version
+npm --version
+mongosh --version
+py -3.12 --version
 ```
 
-Comprueba `setName: rs0` e `isWritablePrimary: true`. Conserva el acceso local y el nombre de tu base existente al actualizar MONGO_URI. Un nodo permite transacciones, pero no ofrece redundancia. Setup no modifica la configuración del servicio MongoDB.
+Si PowerShell bloquea npm.ps1, usar npm.cmd en lugar de npm. No es necesario cambiar la política de ejecución.
 
-## Instalación local
+### 2. Configurar MongoDB Replica Set
 
-```bash
-git clone --branch develop https://github.com/hatz1302/Kurokaze-Restaurante.git
-cd Kurokaze-Restaurante
-npm run setup
-npm run dev
-```
-
-En Windows, comprobar el servicio MongoDB con PowerShell:
+Instalar MongoDB como servicio local. Abrir PowerShell como administrador y localizar su configuración:
 
 ```powershell
 Get-Service MongoDB
+Get-CimInstance Win32_Service -Filter "Name='MongoDB'" | Select-Object PathName
 ```
 
-Si está detenido, iniciarlo con `Start-Service MongoDB` desde PowerShell con permisos de administrador (si MongoDB fue instalado como servicio).
+La ruta indicada por --config identifica mongod.cfg (habitualmente dentro de C:\Program Files\MongoDB\Server\<versión>\bin). Detener el servicio con Stop-Service MongoDB. Si hay datos existentes, respaldarlos antes de cambiar la configuración. Abrir el archivo como administrador, conservar sus opciones existentes y agregar o ajustar un único bloque:
 
-Abrir http://localhost:5173/. API: http://localhost:4000/api. Estado del backend: http://localhost:4000/api/health.
+```yaml
+replication:
+  replSetName: rs0
+```
 
-El comando setup instala las dependencias con npm ci y crea los archivos .env si no existen. Genera automáticamente un JWT_SECRET independiente para cada instalación. No reemplaza configuraciones existentes. Ctrl+C detiene los servidores.
+Mantener net.bindIp en localhost/127.0.0.1 y el puerto 27017. Guardar y ejecutar:
 
-## Preparar el asistente Kuro (Windows)
+```powershell
+Start-Service MongoDB
+mongosh --eval "rs.status()"
+```
 
-Instalar Python 3.12 y abrir otra terminal desde la raíz. Seguir [las instrucciones de entrenamiento V2](ai-service/README.md#primera-instalación-generar-v2) después de crear el entorno e instalar requirements.txt. Iniciar FastAPI con el comando indicado allí y comprobar http://127.0.0.1:8000/health. Gemini es opcional. No compartir claves ni artefactos de origen desconocido.
+Solo si indica que el conjunto no está inicializado, ejecutar:
+
+```powershell
+mongosh --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]})"
+```
+
+Esperar unos segundos y comprobar:
+
+```powershell
+mongosh --eval "db.hello()"
+```
+
+Debe mostrar setName: rs0 e isWritablePrimary: true. No reinicializar un conjunto existente ni borrar datos. El replica set de un nodo permite transacciones, no redundancia.
+
+### 3. Descargar e instalar Kurokaze
+
+Desde una carpeta de trabajo en PowerShell:
+
+```powershell
+git clone --branch develop https://github.com/hatz1302/Kurokaze-Restaurante.git
+cd Kurokaze-Restaurante
+npm run setup
+```
+
+Setup instala backend y frontend con npm ci, genera los .env si faltan y crea un JWT_SECRET independiente. No modifica configuraciones existentes ni instala MongoDB o Python.
+
+### 4. Configurar los pagos QR de demostración
+
+Abrir backend/.env y conservar las variables generadas. Agregar (o actualizar, sin duplicar):
+
+```dotenv
+NODE_ENV=development
+PAGOS_SIMULADOS=true
+```
+
+Iniciar temporalmente desde la raíz:
+
+```powershell
+npm run dev
+```
+
+Esperar la conexión a MongoDB y el seed inicial. En otra terminal consultar el identificador del administrador de demostración:
+
+```powershell
+mongosh "mongodb://localhost:27017/kurokaze?replicaSet=rs0" --quiet --eval "db.usuarios.findOne({email:'admin@kurokaze.pe'},{_id:1,rol:1})"
+```
+
+Copiar únicamente los 24 caracteres hexadecimales del ObjectId (sin comillas ni ObjectId). Si no existe el usuario, revisar la base configurada y el seed; en una base existente usar un administrador activo autorizado. Detener npm run dev con Ctrl+C y agregar en backend/.env:
+
+```dotenv
+QR_RESPONSABLE_ID=REEMPLAZAR_POR_ID_DEL_ADMINISTRADOR
+```
+
+No copiar el identificador de otra computadora. Esta configuración es exclusivamente local y habilita pagos ficticios.
+
+### 5. Preparar Machine Learning (primera instalación)
+
+En otra terminal, desde la raíz del repositorio:
+
+```powershell
+cd ai-service
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m app.train
+New-Item -ItemType Directory -Force artifacts/baseline_v1
+Copy-Item artifacts/intent_model.joblib artifacts/baseline_v1/intent_model.joblib
+.\.venv\Scripts\python.exe -m app.optimize_v2
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+El entrenamiento V2 puede tardar varios minutos. Los artefactos no están en Git: se generan localmente. Si ya existe artifacts/experiment_v2, conservarlo y no repetir la optimización. No cargar modelos de origen desconocido. Más detalles en [ai-service/README.md](ai-service/README.md).
+
+### 6. Ejecutar el sistema
+
+Mantener MongoDB iniciado. Abrir dos terminales:
+
+**Terminal 1 — desde la raíz:**
+
+```powershell
+npm run dev
+```
+
+**Terminal 2 — desde la raíz:**
+
+```powershell
+cd ai-service
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+No es necesario activar el entorno virtual. En siguientes ejecuciones no repetir setup ni entrenamiento si ya están preparados.
+
+| Servicio | Dirección |
+| --- | --- |
+| Sistema web | http://localhost:5173/ |
+| Backend (estado) | http://localhost:4000/api/health |
+| Machine Learning (estado) | http://127.0.0.1:8000/health |
+| FastAPI Swagger | http://127.0.0.1:8000/docs |
+
+En el estado de FastAPI comprobar model_ready: true y que model_version corresponda a V2. Gemini es opcional: solo si se dispone de clave propia, configurar GEMINI_API_KEY y GEMINI_MODEL en backend/.env y reiniciar. No compartir claves. Ctrl+C detiene cada terminal.
 
 ## Acceso desde el celular
 
@@ -157,7 +261,11 @@ El catálogo original contiene 105 productos. Las descripciones son referenciale
 
 ## Solución de problemas
 
-- MongoDB no conecta: comprobar servicio, puerto y MONGO_URI.
+- MongoDB no conecta: comprobar servicio, puerto y MONGO_URI; si las transacciones fallan, verificar rs0 e isWritablePrimary.
+- Checkout de prueba deshabilitado: revisar NODE_ENV=development y PAGOS_SIMULADOS=true en backend/.env y reiniciar.
+- Falta configurar responsable técnico QR: consultar el ObjectId del administrador local y actualizar QR_RESPONSABLE_ID.
+- Chatbot sin modelo: comprobar FastAPI /health, entorno Python y artefactos V2.
+- Comando no reconocido: reabrir PowerShell y revisar PATH; para Python comprobar py -3.12 --version.
 - Puerto ocupado: detener la instancia anterior antes de iniciar otra.
 - JWT_SECRET ausente: revisar backend/.env; setup no modifica archivos existentes.
 - Error de dependencias: comprobar versiones de Node/npm y ejecutar npm run setup.
@@ -172,7 +280,7 @@ La carta QR y caja tradicional permiten boleta simple, boleta con DNI (8 dígito
 
 En carta QR el contacto es opcional; no hay envío automático. Tras confirmar el pago, Mis pedidos permite consultar e imprimir o guardar como PDF desde el diálogo del navegador. Caja consulta la copia desde Pagos QR de prueba del día. Los pagos QR simulados no se incluyen en ventas tradicionales. Los datos QR se conservan en IntentoPagoQR; el seguimiento requiere las claves privadas del navegador y caja requiere autenticación y rol autorizado. No compartir las claves ni utilizar datos reales en la demostración.
 
-### Pruebas de aceptación pendientes de ejecución local
+### Lista de pruebas de aceptación (para repetir en otra instalación)
 
 - Ejecutar lint, build y Playwright del frontend.
 - Confirmar cada tipo de comprobante QR y comprobar coincidencia de número, importe y productos en Mis pedidos y caja.
