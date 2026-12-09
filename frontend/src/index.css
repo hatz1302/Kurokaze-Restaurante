@@ -11,7 +11,7 @@
     --kuro-spacing: 4px;
     font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
     color-scheme: dark;
-    background: #0a0a0a;
+    background: var(--kuro-ink);
     color: #f5f5f5;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -21,10 +21,10 @@
   #root { width: 100%; min-height: 100svh; }
   button:not(:disabled) { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 2px solid #d4af37; outline-offset: 3px; }
+  :focus-visible { outline: 2px solid #c3a46a; outline-offset: 3px; }
   input, select, textarea { max-width: 100%; }
   dialog { max-height: 90dvh; overflow-y: auto; }
-  ::selection { background: #e8c779; color: #211e19; }
+  ::selection { background: var(--kuro-gold); color: var(--kuro-ink); }
 }
 .font-japonesa { font-family: "Shippori Mincho", "Noto Sans JP", serif; }
 .font-jp-sub { font-family: "Noto Sans JP", sans-serif; }
@@ -40,4 +40,33 @@
     .kuro-interactions button:not(:disabled):hover { transform: translateY(-1px); }
   }
   .kuro-interactions button:not(:disabled):active { transform: translateY(0); }
+}
+
+/* Tailwind v4 theme: neutral surfaces and restrained brand accent.
+   Semantic red, green, blue and warning colors remain unchanged. */
+@theme {
+  --color-neutral-950: #131714;
+  --color-neutral-900: #1d211e;
+  --color-neutral-800: #252a25;
+  --color-neutral-700: #3b423c;
+  --color-neutral-500: #929a92;
+  --color-neutral-400: #aeb6ad;
+  --color-neutral-300: #d0d5ce;
+  --color-neutral-200: #e2e5df;
+  --color-neutral-100: #f4f0e7;
+}
+@layer components {
+  .kuro-staff { font-variant-numeric: tabular-nums; }
+  .kuro-staff h1 { letter-spacing: -0.025em; line-height: 1.2; }
+  .kuro-staff :is(button, a)[aria-current="page"] { box-shadow: inset 2px 0 var(--kuro-gold); }
+  .kuro-staff :is(input,select,textarea) { accent-color: var(--kuro-gold); }
+  .kuro-staff th { font-weight: 500; }
+  .kuro-carta { line-height: 1.55; }
+  .kuro-carta :is(h1,h2) { text-wrap: balance; }
+  .kuro-carta .kuro-editorial { font-family: "Shippori Mincho", Georgia, serif; font-weight: 600; letter-spacing: -0.02em; }
+  .kuro-carta button { touch-action: manipulation; }
+  .kuro-interactions button:not(:disabled):focus-visible { outline-offset: 3px; }
+}
+@media print {
+  .kuro-staff { color-scheme: light; }
 }
