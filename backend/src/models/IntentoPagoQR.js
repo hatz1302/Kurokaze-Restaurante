@@ -17,6 +17,14 @@ const schema = new Schema({
   venceEn: {type:Date, required:true},
   estado: {type:String, enum:['PENDIENTE','CONFIRMADO','RECHAZADO','VENCIDO'], default:'PENDIENTE'},
   metodo: {type:String, enum:['Yape','Plin','Tarjeta','Efectivo']},
+  comprobante: {type: new Schema({
+    tipo: {type:String,enum:['SIMPLE','DNI','FACTURA'],required:true},
+    documento: {type:String,maxlength:11},
+    nombre: {type:String,maxlength:200},
+    direccion: {type:String,maxlength:250},
+    correo: {type:String,maxlength:254},
+    celular: {type:String,maxlength:9}
+  },{_id:false}),select:false},
   referenciaPago: {type:String},
   esPrueba: {type:Boolean, required:true, default:true},
   ordenConfirmada: {type:Schema.Types.ObjectId, ref:'Orden', default:null}
