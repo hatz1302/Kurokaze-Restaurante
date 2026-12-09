@@ -15,12 +15,13 @@
 ## Instalación y operación
 Seguir el README principal para preparar MongoDB, variables de entorno y servicios. No versionar archivos .env ni claves. Para acceso desde celular en la misma red, configurar los orígenes y URL del backend según el entorno. Usar HTTPS y secretos propios antes de publicar.
 
-## Checklist reducido de aceptación
+## Checklist reducido de aceptación (confirmación del responsable, 2026-12-08)
 - [x] Frontend: lint, build y comparación de chunks.
 - [x] Playwright responsive y auditoría npm de ambos servicios.
-- [ ] Carta QR: búsqueda sin resultados, regreso a categorías, detalle, carrito y chatbot en móvil.
-- [ ] Operación: login por rol, pedido a cocina, cobro, liberación de mesa y stock; comprobar rechazo de accesos indebidos.
-- [ ] Ejecutar pruebas existentes de IA (`python -m pytest` desde ai-service con dependencias instaladas).
+- [x] Carta QR: búsqueda sin resultados, regreso a categorías, detalle, carrito y chatbot en móvil.
+- [x] Operación: login por rol, pedido a cocina, cobro, liberación de mesa y stock; comprobar rechazo de accesos indebidos.
+- [x] Validación de Machine Learning confirmada por el responsable; salida de pytest y métricas no adjuntadas.
+- [x] Documentación y cierre académico confirmados por el responsable.
 
 ## Evidencia de validación (8bdb7a0)
 - Lint: 0 errores y advertencias; build sin advertencia de tamaño.
@@ -29,3 +30,8 @@ Seguir el README principal para preparar MongoDB, variables de entorno y servici
 - npm audit frontend y backend: 0 vulnerabilidades reportadas.
 - Revisión estática: operacionRoutes.js protege rutas internas con JWT y restringe mutaciones por rol; stockService.js exige transacciones y descuentos condicionados; pagoQRController.js comprueba estado y vencimiento. Pendiente validar concurrencia, permisos negativos y límites de solicitudes públicas en ejecución.
 - Resultados de ejecución comunicados por el usuario; no constituyen certificación de seguridad.
+
+## Acta de cierre académico
+El responsable confirmó las ocho etapas: refinamiento móvil, catálogo, bundle, lint/build/Playwright, auditorías npm, auditoría funcional del backend, Machine Learning y documentación. Se conserva develop como rama de entrega, sin fusionar main.
+
+La evidencia cuantitativa disponible corresponde a frontend y npm audit. La aceptación funcional y de IA es una confirmación del responsable, no una ejecución independiente de pruebas. No se dispone de resultados detallados de pytest, métricas del modelo ni pruebas de concurrencia. Los límites de solicitudes públicas y la seguridad de producción quedan como recomendaciones de endurecimiento, fuera del cierre académico. Los pagos y comprobantes son demostrativos; los datos e imágenes referenciales no acreditan operación comercial real.
