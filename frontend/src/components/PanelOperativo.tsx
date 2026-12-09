@@ -163,8 +163,9 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
   const [ordenCajaId, setOrdenCajaId] = useState<string | null>(null);
   const [metodoPago, setMetodoPago] = useState<MetodoPago>(METODOS_PAGO[0]);
   const [montoRecibido, setMontoRecibido] = useState<string>('');
-  const [tipoBoleta, setTipoBoleta] = useState<'SIMPLE' | 'DNI'>('SIMPLE');
+  const [tipoBoleta, setTipoBoleta] = useState<'SIMPLE' | 'DNI' | 'FACTURA'>('SIMPLE');
   const [dniCliente, setDniCliente] = useState<string>('');
+  const [direccionFiscal,setDireccionFiscal]=useState('');
   const [nombreCliente, setNombreCliente] = useState<string>('');
   const [boletaEmitida, setBoletaEmitida] = useState<Orden | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -506,6 +507,8 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
 
   const cobrarOrden = async (orden: Orden) => {
     const dniLimpio = dniCliente.trim();
+    if(tipoBoleta==='FACTURA'&&(!/^\d{11}$/.test(dniLimpio)||!nombreCliente.trim()||!direccionFiscal.trim())){mostrarAviso('Ingresa RUC, razón social y dirección fiscal');return;}
+    if(tipoBoleta==='DNI'&&!nombreCliente.trim()){mostrarAviso('Ingresa el nombre completo');return;}
 
     if (tipoBoleta === 'DNI' && !/^\d{8}$/.test(dniLimpio)) {
       mostrarAviso('Ingresa un DNI válido de 8 dígitos para emitir boleta con DNI');
@@ -534,8 +537,11 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
           montoRecibido: recibido,
           liberarMesa: true,
           cliente: {
+            tipo:tipoBoleta,
+            ruc:tipoBoleta==='FACTURA'?dniLimpio:'',
+            direccion:tipoBoleta==='FACTURA'?direccionFiscal.trim():'',
             dni: tipoBoleta === 'DNI' ? dniLimpio : '',
-            nombre: tipoBoleta === 'DNI' ? nombreCliente.trim() : '',
+            nombre: tipoBoleta !== 'SIMPLE' ? nombreCliente.trim() : '',
           },
         }),
       });
@@ -549,7 +555,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
       setBoletaEmitida(data.orden);
       setMontoRecibido('');
       setDniCliente('');
-      setNombreCliente('');
+      setNombreCliente('');setDireccionFiscal('');setTipoBoleta('SIMPLE');
       setOrdenCajaId(null);
       if (mesaSeleccionadaCodigo === orden.mesaCodigo) {
         setMesaSeleccionadaCodigo(null);
@@ -1060,23 +1066,26 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                           >
                             Con DNI
                           </button>
+                          <button type="button" onClick={()=>{setTipoBoleta('FACTURA');setDniCliente('');}} className={'flex-1 py-1.5 rounded-lg border text-xs '+(tipoBoleta==='FACTURA'?'bg-sky-500/20 border-sky-400':'border-white/10')}>Factura</button>
                         </div>
 
-                        {tipoBoleta === 'DNI' && (
+                        {tipoBoleta==='FACTURA'&&<input value={direccionFiscal} maxLength={250} onChange={e=>setDireccionFiscal(e.target.value)} placeholder="Dirección fiscal" className="w-full rounded-xl bg-neutral-950 border border-white/10 p-3 text-xs"/>}
+                        {tipoBoleta !== 'SIMPLE' && (
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <input
                               type="text"
-                              maxLength={8}
+                              maxLength={tipoBoleta==='FACTURA'?11:8}
                               value={dniCliente}
                               onChange={(e) => setDniCliente(e.target.value.replace(/\D/g, ''))}
-                              placeholder="DNI (8 dígitos)"
+                              placeholder={tipoBoleta==='FACTURA'?'RUC (11 dígitos)':'DNI (8 dígitos)'}
                               className="rounded-xl bg-neutral-950 border border-white/10 px-3 py-2 text-xs text-neutral-100 focus:outline-none focus:border-amber-400"
                             />
                             <input
                               type="text"
                               value={nombreCliente}
                               onChange={(e) => setNombreCliente(e.target.value)}
-                              placeholder="Nombre cliente (opcional)"
+                              maxLength={200}
+                              placeholder={tipoBoleta==='FACTURA'?'Razón social':'Nombre completo'}
                               className="rounded-xl bg-neutral-950 border border-white/10 px-3 py-2 text-xs text-neutral-100 focus:outline-none focus:border-amber-400"
                             />
                           </div>
@@ -1179,7 +1188,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                               </td>
                               <td className="py-2 px-2.5">{venta.mesaCodigo}</td>
                               <td className="py-2 px-2.5 text-neutral-300">
-                                {venta.pago?.clienteDni
+                                {venta.pago?.clienteRuc ? `${venta.pago.clienteRuc} · ${venta.pago.clienteNombre||''}` : venta.pago?.clienteDni
                                   ? `${venta.pago.clienteDni}${venta.pago.clienteNombre ? ` · ${venta.pago.clienteNombre}` : ''}`
                                   : 'Simple'}
                               </td>
@@ -1191,7 +1200,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                                   onClick={() => setBoletaEmitida(venta)}
                                   className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-neutral-100 cursor-pointer"
                                 >
-                                  Ver boleta
+                                  Ver comprobante
                                 </button>
                               </td>
                             </tr>
@@ -1211,7 +1220,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                 <p className="font-bold text-base tracking-wide">KUROKAZE</p>
                 <p className="font-semibold text-[11px]">KUROKAZE RESTAURANTE · BAR S.A.C.</p>
                 <p className="text-[11px] text-neutral-600">R.U.C.: 20601234561 · Arequipa, Perú</p>
-                <p className="font-bold text-xs pt-1.5">BOLETA DE VENTA ELECTRÓNICA</p>
+                <p className="font-bold text-xs pt-1.5">{boletaEmitida.pago?.tipoComprobante==='FACTURA'?'FACTURA':'BOLETA DE VENTA'} · SIN VALIDEZ TRIBUTARIA</p>
                 <p className="font-mono font-semibold text-xs">
                   {boletaEmitida.pago?.comprobante || boletaEmitida.codigo}
                 </p>
@@ -1233,7 +1242,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                   <span className="font-semibold">Mesa:</span> {boletaEmitida.mesaCodigo} ·{' '}
                   <span className="font-semibold">Pago:</span> {boletaEmitida.pago?.metodo}
                 </p>
-                {boletaEmitida.pago?.clienteDni ? (
+                {boletaEmitida.pago?.clienteRuc ? <p>RUC: {boletaEmitida.pago.clienteRuc} · {boletaEmitida.pago.clienteNombre} · {boletaEmitida.pago.clienteDireccion}</p> : boletaEmitida.pago?.clienteDni ? (
                   <p className="font-semibold text-neutral-900">
                     Cliente: {boletaEmitida.pago.clienteNombre || 'Consumidor'} · DNI:{' '}
                     {boletaEmitida.pago.clienteDni}
@@ -1300,7 +1309,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                   onClick={() => window.print()}
                   className="flex-1 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Printer className="w-3.5 h-3.5" /> Imprimir Boleta
+                  <Printer className="w-3.5 h-3.5" /> Imprimir comprobante
                 </button>
                 <button
                   onClick={() => setBoletaEmitida(null)}
