@@ -16,6 +16,19 @@ py -3.12 -m venv .venv
 
 Usar la versión de Python compatible con las dependencias instaladas. Si ya existe el entorno, no es necesario recrearlo.
 
+## Primera instalación: generar V2
+
+Después de instalar las dependencias, desde ai-service, ejecutar estos comandos en una instalación nueva sin artefactos:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.train
+New-Item -ItemType Directory -Force artifacts/baseline_v1
+Copy-Item artifacts/intent_model.joblib artifacts/baseline_v1/intent_model.joblib
+.\.venv\Scripts\python.exe -m app.optimize_v2
+```
+
+El último comando realiza búsqueda de hiperparámetros y puede tardar varios minutos. No repetir si ya existe artifacts/experiment_v2; conservar el modelo y reporte existentes. Iniciar Uvicorn después del entrenamiento y comprobar /health. No hace falta activar el entorno virtual si se usa su python.exe directamente.
+
 ## Modelo y endpoints
 
 - GET /health: comprobar model_ready, model_version y threshold.
