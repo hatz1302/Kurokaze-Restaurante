@@ -1,7 +1,14 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600&family=Shippori+Mincho:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
 @layer base {
   :root {
+    --kuro-ink: #131714;
+    --kuro-surface: #252a25;
+    --kuro-gold: #c3a46a;
+    --kuro-paper: #f4f0e7;
+    --kuro-vermilion: #a34d42;
+    --kuro-spacing: 4px;
     font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
     color-scheme: dark;
     background: #0a0a0a;
@@ -23,4 +30,14 @@
 .font-jp-sub { font-family: "Noto Sans JP", sans-serif; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Acabado contenido: mejoras de interacción sin alterar lógica o tamaños de formularios */
+@layer components {
+  .kuro-interactions button:not(:disabled),
+  .kuro-interactions a { transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .kuro-interactions button:not(:disabled):hover { transform: translateY(-1px); }
+  }
+  .kuro-interactions button:not(:disabled):active { transform: translateY(0); }
 }
