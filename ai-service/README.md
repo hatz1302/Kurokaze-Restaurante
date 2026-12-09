@@ -1,21 +1,30 @@
-# Kurokaze AI — IA.2
+# Kurokaze AI
 
-Servicio interno independiente. Python 3.12 recomendado (3.13 también previsto). No accede a MongoDB ni modifica pedidos. Todavía no contiene un modelo entrenado.
+Servicio FastAPI interno, sin acceso directo a MongoDB. Express suministra el catálogo público. El modelo V2 usa TF-IDF de palabras y caracteres y regresión logística; el recomendador usa similitud del coseno.
 
-Desde PowerShell, en la raíz del repositorio:
+## Windows
+
+Desde la raíz:
 
 ```powershell
 cd ai-service
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Si tienes Python 3.13, usa `py -3.13` al crear el entorno. No necesitas activar el entorno ni cambiar la política de PowerShell.
+Usar la versión de Python compatible con las dependencias instaladas. Si ya existe el entorno, no es necesario recrearlo.
 
-GET http://127.0.0.1:8000/health devuelve `status: ok`, `service: kurokaze-ai`, `model_ready: false`. Swagger: http://127.0.0.1:8000/docs. No exponer este servicio a la red. Detener con Ctrl+C.
+## Modelo y endpoints
 
-Las dependencias tienen rangos iniciales; se fijarán versiones reproducibles tras validar la instalación. El entrenamiento y la integración con Express son etapas posteriores.
+- GET /health: comprobar model_ready, model_version y threshold.
+- POST /predict: texto de hasta 500 caracteres.
+- POST /recommend: texto, catálogo, presupuesto y categoría opcionales.
+- Swagger: http://127.0.0.1:8000/docs.
+
+FastAPI busca primero artifacts/experiment_v2/intent_model.joblib y después artifacts/intent_model.joblib (V1). Los artefactos son locales e ignorados por Git. Una instalación nueva necesita generar o recuperar el artefacto V2 confiable antes de demostrar el clasificador. No cargar archivos joblib de procedencia desconocida. El comando app.train corresponde al entrenamiento original V1, no al V2.
+
+V2: 960 ejemplos de entrenamiento, 240 de evaluación independiente, doce intenciones. Conservar los reportes locales y no ajustar hiperparámetros con el conjunto de evaluación. Las métricas del clasificador no equivalen a métricas del sistema híbrido.
+
+Gemini se configura exclusivamente en backend/.env. No publicar claves ni exponer FastAPI a Internet. El catálogo sigue disponible si el asistente no funciona.
