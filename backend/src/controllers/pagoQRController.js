@@ -2,6 +2,17 @@ const { createHash } = require('node:crypto');
 const Mesa = require('../models/Mesa');
 const Producto = require('../models/Producto');
 const Intento = require('../models/IntentoPagoQR');
+function validarComprobante(v){
+  if(v===undefined)return undefined;
+  if(!v||!['SIMPLE','DNI','FACTURA'].includes(v.tipo))throw Error('Tipo de comprobante inválido');
+  const dato=(k,max)=>{const x=v[k]??'';if(typeof x!=='string'||x.length>max)throw Error('Datos del comprobante inválidos');return x.trim();};
+  const tipo=v.tipo, documento=tipo==='SIMPLE'?'':dato('documento',11), nombre=tipo==='SIMPLE'?'':dato('nombre',200), direccion=tipo==='FACTURA'?dato('direccion',250):'',correo=dato('correo',254),celular=dato('celular',9);
+  if(tipo==='DNI'&&(!/^\d{8}$/.test(documento)||!nombre))throw Error('Ingresa DNI y nombre completo');
+  if(tipo==='FACTURA'&&(!/^\d{11}$/.test(documento)||!nombre||!direccion))throw Error('Ingresa RUC, razón social y dirección fiscal');
+  if(correo&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo))throw Error('Correo inválido');
+  if(celular&&!/^9\d{8}$/.test(celular))throw Error('Celular inválido');
+  return {tipo,documento,nombre,direccion,correo,celular};
+}
 const METODOS = ['Yape', 'Plin', 'Tarjeta', 'Efectivo'];
 const resumen = p => ({metodo:p.metodo||null,id:p.id,estado:p.estado,totalCentimos:p.totalCentimos,venceEn:p.venceEn,servidorAhora:new Date().toISOString(),esPrueba:p.esPrueba,ordenId:p.ordenConfirmada});
 async function iniciar(req,res){
@@ -9,6 +20,8 @@ async function iniciar(req,res){
   if(process.env.NODE_ENV!=='development'||process.env.PAGOS_SIMULADOS!=='true')return res.status(503).json({message:'Checkout de prueba deshabilitado'});
   const {qrId}=req.params;
   const {clave,items,metodo}=req.body||{};
+  let comprobante;
+  try{comprobante=validarComprobante(req.body?.comprobante);}catch(e){return res.status(400).json({message:e.message});}
   if(metodo!==undefined&&!METODOS.includes(metodo))return res.status(400).json({message:'Método de pago inválido'});
   if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(qrId))return res.status(404).json({message:'QR inválido'});
   if(typeof clave!=='string'||!/^[a-zA-Z0-9_-]{32,80}$/.test(clave)||!Array.isArray(items)||!items.length||items.length>200)return res.status(400).json({message:'Solicitud inválida'});
@@ -46,7 +59,7 @@ async function iniciar(req,res){
     }
     if(!Number.isSafeInteger(totalCentimos)||totalCentimos<=0)return res.status(400).json({message:'Total inválido'});
     try{
-      const p=await Intento.create({...filtro,huella,metodo,ordenObservada:mesa.ordenActiva||null,items:lineas,totalCentimos,venceEn:new Date(Date.now()+(metodo==='Efectivo'?10:5)*60*1000)});
+      const p=await Intento.create({...filtro,huella,metodo,comprobante:comprobante||{tipo:'SIMPLE'},ordenObservada:mesa.ordenActiva||null,items:lineas,totalCentimos,venceEn:new Date(Date.now()+(metodo==='Efectivo'?10:5)*60*1000)});
       return res.status(201).json(resumen(p));
     }catch(e){
       if(e.code===11000){const p=await Intento.findOne(filtro).select('+huella');if(p)return await repetir(p);}
@@ -208,14 +221,14 @@ async function seguimiento(req,res){
   try{
     const mesa=await Mesa.findOne({qrId}).select('_id').lean();
     if(!mesa)return res.status(404).json({message:'Mesa no encontrada'});
-    const pagos=await Intento.find({mesa:mesa._id,clave:{$in:claves},estado:'CONFIRMADO'}).select('+clave ordenConfirmada totalCentimos createdAt metodo').lean();
+    const pagos=await Intento.find({mesa:mesa._id,clave:{$in:claves},estado:'CONFIRMADO'}).select('+clave +comprobante ordenConfirmada totalCentimos createdAt metodo').lean();
     const Orden=require('../models/Orden');
-    const ordenes=await Orden.find({_id:{$in:pagos.map(p=>p.ordenConfirmada)},origen:'QR'}).select('codigo estado items entregadoEn cerradoEn listaEn').lean();
+    const ordenes=await Orden.find({_id:{$in:pagos.map(p=>p.ordenConfirmada)},origen:'QR'}).select('codigo estado items entregadoEn cerradoEn listaEn mesaCodigo').lean();
     const mapa=new Map(ordenes.map(o=>[String(o._id),o]));
     return res.json({pedidos:pagos.flatMap(p=>{
       const o=mapa.get(String(p.ordenConfirmada));
       if(!o)return [];
-      return [{id:String(o._id),codigo:o.codigo,estado:o.entregadoEn?'ENTREGADO':o.estado==='LISTO'?'LISTO':o.estado==='EN_COCINA'?'EN_PREPARACION':'CONFIRMADO',items:o.items.map(i=>({nombre:i.nombre,cantidad:i.cantidad,nota:i.nota})),totalCentimos:p.totalCentimos,metodo:p.metodo||null,fecha:p.createdAt,cerrado:!!o.cerradoEn}];
+      return [{id:String(o._id),codigo:o.codigo,estado:o.entregadoEn?'ENTREGADO':o.estado==='LISTO'?'LISTO':o.estado==='EN_COCINA'?'EN_PREPARACION':'CONFIRMADO',items:o.items.map(i=>({nombre:i.nombre,cantidad:i.cantidad,nota:i.nota})),totalCentimos:p.totalCentimos,metodo:p.metodo||null,fecha:p.createdAt,cerrado:!!o.cerradoEn,comprobante:{tipo:p.comprobante?.tipo||'SIMPLE',documento:p.comprobante?.documento||'',nombre:p.comprobante?.nombre||'',direccion:p.comprobante?.direccion||'',numero:(p.comprobante?.tipo==='FACTURA'?'F-':'B-')+String(p._id),mesa:o.mesaCodigo,items:o.items.map(i=>({nombre:i.nombre,cantidad:i.cantidad,precioUnitario:i.precioUnitario}))}}];
     })});
   }catch{return res.status(500).json({message:'No se pudo consultar el seguimiento'});}
 }
