@@ -27,3 +27,5 @@
 .kuro-carta .kuro-panel{background:#f5f1e8;border:1px solid #bfb5a4;border-radius:10px;box-shadow:0 8px 28px #17181530}
 .kuro-carta .kuro-head{color:#f5f1e8;padding:14px}.kuro-carta .kuro-head small{color:#e5d2a9}
 .kuro-carta .kuro-message{border-radius:8px;line-height:1.6}.kuro-carta .kuro-message.assistant{border:1px solid #d9d0bf}.kuro-carta .kuro-product img{border-radius:3px}.kuro-carta .kuro-product button{background:transparent;color:#8b3830;padding:6px 0;text-decoration:underline;text-underline-offset:3px}.kuro-carta .kuro-quick button{background:transparent;border:1px solid #bfb5a4;border-radius:5px}.kuro-carta .kuro-form input{border-radius:5px}.kuro-carta .kuro-form button{border-radius:5px;background:#171815;color:#f5f1e8}.kuro-carta .kuro-invite{border-radius:6px;border-color:#d9d0bf}
+
+.kuro-carta .kuro-chat.kuro-inline{position:static;max-width:min(100% - 32px,840px);margin:0 auto 24px;z-index:auto}.kuro-carta .kuro-inline .kuro-panel{margin-left:auto;max-width:100%}.kuro-carta .kuro-inline .kuro-launch{box-shadow:none}
