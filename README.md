@@ -2,7 +2,7 @@
 
 Sistema web académico de gestión de restaurante-bar con atención por mesas, cocina, caja y administración.
 
-> Estado: desarrollo activo. Rama de integración: `develop`. Las funciones futuras no forman parte de la versión actual.
+> Estado: cierre de la versión académica confirmado por el responsable del proyecto. Rama de integración y entrega: `develop`. Consultar [cierre técnico y evidencias](docs/CIERRE-TECNICO.md). No equivale a certificación para producción.
 
 ## Tecnologías
 
@@ -82,6 +82,7 @@ Si se cambia un puerto, actualizar las URLs y orígenes correspondientes. Para u
 
 ## Funciones actuales
 
+- Carta pública responsive por QR, carrito, seguimiento de pedidos y asistente Kuro.
 - Inicio de sesión y acceso según rol.
 - Mozo: gestión de mesas, pedidos y solicitud de cuenta.
 - Cocina: recepción de pedidos, cambio de estado y disponibilidad de productos.
@@ -95,6 +96,8 @@ Los pagos no están integrados con pasarelas bancarias. Los comprobantes son dem
 
 ```text
 Kurokaze-Restaurante/
+├── ai-service/         # Clasificación y recomendaciones
+├── docs/               # Cierre técnico y evidencias
 ├── backend/
 │   ├── src/
 │   │   ├── config/
@@ -150,4 +153,4 @@ El catálogo original contiene 105 productos. Las descripciones son referenciale
 - Error de dependencias: comprobar versiones de Node/npm y ejecutar npm run setup.
 - Socket.IO no conecta: revisar sesión, URL del backend y CLIENT_ORIGIN.
 
-Proyecto académico en desarrollo.
+Proyecto académico — versión de entrega en `develop`.
