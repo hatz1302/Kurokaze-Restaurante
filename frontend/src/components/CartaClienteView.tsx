@@ -61,7 +61,7 @@ const bebida=(categoria:string)=>/bebida|bar/i.test(categoria);
 function Foto({producto,detalle=false}:{producto:Producto;detalle?:boolean}) {
  const [fallo,setFallo]=useState(false);
  return <div className={"signature-foto relative w-full bg-stone-200 overflow-hidden flex items-center justify-center "+(detalle?"signature-foto-detalle":"aspect-[4/3]")}>
- {producto.imagenUrl && !fallo ? <img src={producto.imagenUrl} alt={producto.nombre} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFallo(true)} decoding="async" className="w-full h-full object-cover"/> : <IlustracionPlato categoria={producto.categoria}/>}
+ {producto.imagenUrl && !fallo ? <img src={producto.imagenUrl} alt={producto.nombre} loading={detalle?"eager":"lazy"} referrerPolicy="no-referrer" onError={()=>setFallo(true)} decoding="async" className="w-full h-full object-cover"/> : <IlustracionPlato categoria={producto.categoria}/>}
  {producto.imagenUrl.startsWith("/productos/")&&!fallo&&<span className="absolute bottom-1 right-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] text-white">Imagen referencial</span>}
  </div>;
 }
@@ -398,7 +398,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  <button onClick={inicio} className="mb-4 rounded-xl bg-stone-900 text-white px-4 py-2">← Todas las categorías</button>
  <div className="signature-tabs">{categorias.map(cat=><button key={cat} onClick={()=>abrirCategoria(cat)} aria-pressed={cat===categoria} className={'signature-tab '+(cat===categoria?'is-active':'')}>{cat}</button>)}</div>
  <h2 className="text-2xl font-bold !text-stone-900 mb-4">{categoria||'Resultados de búsqueda'}</h2>
- {!filtrados.length&&<p>No encontramos productos.</p>}
+ {!filtrados.length&&<div role="status" className="rounded-xl bg-stone-100 p-5 text-center text-stone-700"><p className="font-semibold">No encontramos productos.</p><p className="text-sm mt-1">Prueba con otro nombre o explora todas las categorías.</p><button type="button" onClick={()=>{setBusqueda('');setCategoria(null);}} className="mt-3 rounded-lg px-4 py-2">Ver todas las categorías</button></div>}
  <div className={"signature-products "+(filtrados.length<=3?"signature-products-short":"")}>
  {filtrados.map(p=><button key={p.id} onClick={()=>abrirProducto(p.id)} className="signature-product"><Foto key={p.imagenUrl} producto={p}/><div className="signature-product-copy"><p className="font-bold break-words">{p.nombre}</p>{p.descripcion&&<p className="text-xs text-stone-600 line-clamp-2">{p.descripcion}</p>}<strong>{soles(p.precio)}</strong><span className={'text-xs rounded-full px-2 py-1 '+(p.disponible?'bg-emerald-100 text-emerald-900':'bg-stone-200 text-stone-700')}>{p.disponible?'Disponible':'No disponible'}</span><span className="signature-product-link">{p.disponible?'Ver plato':'Ver detalle'} <ArrowUpRight size={16}/></span></div></button>)}
  </div></section>}
