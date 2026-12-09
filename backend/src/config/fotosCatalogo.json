@@ -1,0 +1,737 @@
+[
+  {
+    "nombre": "Gyozas de cerdo (6u)",
+    "categoria": "Entrada",
+    "archivo": "001-gyozas-de-cerdo-6u.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Edamame al sal de mar",
+    "categoria": "Entrada",
+    "archivo": "002-edamame-al-sal-de-mar.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Tonkotsu Ramen",
+    "categoria": "Ramen",
+    "archivo": "003-tonkotsu-ramen.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Katsu Curry con arroz",
+    "categoria": "Fondos",
+    "archivo": "004-katsu-curry-con-arroz.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Acevichado Roll (8u)",
+    "categoria": "Sushi & Makis",
+    "archivo": "005-acevichado-roll-8u.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Nigiri Salmón Flameado (4u)",
+    "categoria": "Sushi & Makis",
+    "archivo": "006-nigiri-salmon-flameado-4u.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Limonada de Yuzu",
+    "categoria": "Bebidas",
+    "archivo": "007-limonada-de-yuzu.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Matcha Latte Frío",
+    "categoria": "Bebidas",
+    "archivo": "008-matcha-latte-frio.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Mochi de Helado",
+    "categoria": "Postres",
+    "archivo": "009-mochi-de-helado.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Tiradito Miso",
+    "categoria": "Tiraditos",
+    "archivo": "010-tiradito-miso.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Tiradito Nikkei",
+    "categoria": "Tiraditos",
+    "archivo": "011-tiradito-nikkei.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Tiradito Cocona",
+    "categoria": "Tiraditos",
+    "archivo": "012-tiradito-cocona.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Tiradito Nikkori",
+    "categoria": "Tiraditos",
+    "archivo": "013-tiradito-nikkori.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Tiradito Jõnetsu",
+    "categoria": "Tiraditos",
+    "archivo": "014-tiradito-jonetsu.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Tiradito Murazaki",
+    "categoria": "Tiraditos",
+    "archivo": "015-tiradito-murazaki.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Misoshiru",
+    "categoria": "Entrada",
+    "archivo": "016-misoshiru.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Gyozas",
+    "categoria": "Entrada",
+    "archivo": "017-gyozas.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Age Gyozas",
+    "categoria": "Entrada",
+    "archivo": "018-age-gyozas.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Shake Taco",
+    "categoria": "Entrada",
+    "archivo": "019-shake-taco.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Yakitori",
+    "categoria": "Entrada",
+    "archivo": "020-yakitori.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Karaage",
+    "categoria": "Entrada",
+    "archivo": "021-karaage.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Ebi Furai",
+    "categoria": "Entrada",
+    "archivo": "022-ebi-furai.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Ebi Delice",
+    "categoria": "Entrada",
+    "archivo": "023-ebi-delice.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Kaen Gyoza",
+    "categoria": "Entrada",
+    "archivo": "024-kaen-gyoza.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Tartar de Atún",
+    "categoria": "Entrada",
+    "archivo": "025-tartar-de-atun.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Ebi Ramen (S)",
+    "categoria": "Ramen",
+    "archivo": "026-ebi-ramen-s.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Tantan Ramen (S)",
+    "categoria": "Ramen",
+    "archivo": "027-tantan-ramen-s.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Chashu Ramen (S)",
+    "categoria": "Ramen",
+    "archivo": "028-chashu-ramen-s.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Veggie Ramen (S)",
+    "categoria": "Ramen",
+    "archivo": "029-veggie-ramen-s.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Shoyu Ramen (S)",
+    "categoria": "Ramen",
+    "archivo": "030-shoyu-ramen-s.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Tonkotsu Ramen (S)",
+    "categoria": "Ramen",
+    "archivo": "031-tonkotsu-ramen-s.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Miso Ramen (S)",
+    "categoria": "Ramen",
+    "archivo": "032-miso-ramen-s.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Shio Ramen (S)",
+    "categoria": "Ramen",
+    "archivo": "033-shio-ramen-s.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Bajiru Ramen (S)",
+    "categoria": "Ramen",
+    "archivo": "034-bajiru-ramen-s.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Batayaki Ramen",
+    "categoria": "Ramen",
+    "archivo": "035-batayaki-ramen.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Kare Ramen",
+    "categoria": "Ramen",
+    "archivo": "036-kare-ramen.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Maki Acevichado",
+    "categoria": "Sushi & Makis",
+    "archivo": "037-maki-acevichado.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Maki Kiro",
+    "categoria": "Sushi & Makis",
+    "archivo": "038-maki-kiro.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Maki Guacamole",
+    "categoria": "Sushi & Makis",
+    "archivo": "039-maki-guacamole.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Tabla de Makis (1/2 Tabla)",
+    "categoria": "Sushi & Makis",
+    "archivo": "040-tabla-de-makis-1-2-tabla.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Tabla de Makis (1 Tabla)",
+    "categoria": "Sushi & Makis",
+    "archivo": "041-tabla-de-makis-1-tabla.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Nigiri Sushi (3 Piezas)",
+    "categoria": "Sushi & Makis",
+    "archivo": "042-nigiri-sushi-3-piezas.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Nigiri Sushi (5 Piezas)",
+    "categoria": "Sushi & Makis",
+    "archivo": "043-nigiri-sushi-5-piezas.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Nigiri Sushi (7 Piezas)",
+    "categoria": "Sushi & Makis",
+    "archivo": "044-nigiri-sushi-7-piezas.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Poke Salmón",
+    "categoria": "Pokes",
+    "archivo": "045-poke-salmon.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Poke Atún",
+    "categoria": "Pokes",
+    "archivo": "046-poke-atun.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Poke Karaage",
+    "categoria": "Pokes",
+    "archivo": "047-poke-karaage.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Hiyashi Chuka",
+    "categoria": "Fondos",
+    "archivo": "048-hiyashi-chuka.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Ceviche Nikkei",
+    "categoria": "Fondos",
+    "archivo": "049-ceviche-nikkei.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Karameshi",
+    "categoria": "Fondos",
+    "archivo": "050-karameshi.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Udebi",
+    "categoria": "Fondos",
+    "archivo": "051-udebi.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Harusame Iricha",
+    "categoria": "Fondos",
+    "archivo": "052-harusame-iricha.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Chaufa Shimaya",
+    "categoria": "Fondos",
+    "archivo": "053-chaufa-shimaya.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Ebidon",
+    "categoria": "Fondos",
+    "archivo": "054-ebidon.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Chicken Teriyaki",
+    "categoria": "Fondos",
+    "archivo": "055-chicken-teriyaki.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Kare Raisu",
+    "categoria": "Fondos",
+    "archivo": "056-kare-raisu.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Katsu Kare",
+    "categoria": "Fondos",
+    "archivo": "057-katsu-kare.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Chicken Katsu Kare",
+    "categoria": "Fondos",
+    "archivo": "058-chicken-katsu-kare.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Chicken Katsu",
+    "categoria": "Fondos",
+    "archivo": "059-chicken-katsu.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Tonkatsu",
+    "categoria": "Fondos",
+    "archivo": "060-tonkatsu.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Yakimeshi",
+    "categoria": "Fondos",
+    "archivo": "061-yakimeshi.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Katsudon",
+    "categoria": "Fondos",
+    "archivo": "062-katsudon.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Oyakodon",
+    "categoria": "Fondos",
+    "archivo": "063-oyakodon.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Omuraisu",
+    "categoria": "Fondos",
+    "archivo": "064-omuraisu.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Yakiramen",
+    "categoria": "Fondos",
+    "archivo": "065-yakiramen.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Yakiudon",
+    "categoria": "Fondos",
+    "archivo": "066-yakiudon.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Gyudon",
+    "categoria": "Fondos",
+    "archivo": "067-gyudon.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Gyupidon",
+    "categoria": "Fondos",
+    "archivo": "068-gyupidon.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Yasaitame de Lomo",
+    "categoria": "Fondos",
+    "archivo": "069-yasaitame-de-lomo.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Yasaitame de Pollo",
+    "categoria": "Fondos",
+    "archivo": "070-yasaitame-de-pollo.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Kare Udon",
+    "categoria": "Fondos",
+    "archivo": "071-kare-udon.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Mabo Dofu",
+    "categoria": "Fondos",
+    "archivo": "072-mabo-dofu.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Alitas (x6)",
+    "categoria": "Alitas",
+    "archivo": "073-alitas-x6.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Alitas (x12)",
+    "categoria": "Alitas",
+    "archivo": "074-alitas-x12.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Alitas (x18)",
+    "categoria": "Alitas",
+    "archivo": "075-alitas-x18.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Arroz",
+    "categoria": "Guarniciones",
+    "archivo": "076-arroz.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Fideo Ramen",
+    "categoria": "Guarniciones",
+    "archivo": "077-fideo-ramen.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Fideo Udon",
+    "categoria": "Guarniciones",
+    "archivo": "078-fideo-udon.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Ensalada",
+    "categoria": "Guarniciones",
+    "archivo": "079-ensalada.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Cerdo (Adicional)",
+    "categoria": "Guarniciones",
+    "archivo": "080-cerdo-adicional.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Pollo (Adicional)",
+    "categoria": "Guarniciones",
+    "archivo": "081-pollo-adicional.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Picante (Adicional)",
+    "categoria": "Guarniciones",
+    "archivo": "082-picante-adicional.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Huevo (Adicional)",
+    "categoria": "Guarniciones",
+    "archivo": "083-huevo-adicional.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Chashu (Adicional)",
+    "categoria": "Guarniciones",
+    "archivo": "084-chashu-adicional.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Tofu Frito (Adicional)",
+    "categoria": "Guarniciones",
+    "archivo": "085-tofu-frito-adicional.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Lomo (Adicional)",
+    "categoria": "Guarniciones",
+    "archivo": "086-lomo-adicional.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Ebi Ramen Adicional",
+    "categoria": "Guarniciones",
+    "archivo": "087-ebi-ramen-adicional.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Ocha (Taza)",
+    "categoria": "Bebidas",
+    "archivo": "088-ocha-taza.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Ocha (Jarra)",
+    "categoria": "Bebidas",
+    "archivo": "089-ocha-jarra.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Matcha (Taza)",
+    "categoria": "Bebidas",
+    "archivo": "090-matcha-taza.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Matcha (Jarra)",
+    "categoria": "Bebidas",
+    "archivo": "091-matcha-jarra.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Mugicha (Taza)",
+    "categoria": "Bebidas",
+    "archivo": "092-mugicha-taza.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Mugicha (Jarra)",
+    "categoria": "Bebidas",
+    "archivo": "093-mugicha-jarra.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Soda Frutos del Bosque",
+    "categoria": "Bebidas",
+    "archivo": "094-soda-frutos-del-bosque.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Soda Melón y Jengibre",
+    "categoria": "Bebidas",
+    "archivo": "095-soda-melon-y-jengibre.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Soda Piña y Kyuri",
+    "categoria": "Bebidas",
+    "archivo": "096-soda-pina-y-kyuri.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Jarra Maracuyá",
+    "categoria": "Bebidas",
+    "archivo": "097-jarra-maracuya.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Jarra Limonada",
+    "categoria": "Bebidas",
+    "archivo": "098-jarra-limonada.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Jarra Arándano",
+    "categoria": "Bebidas",
+    "archivo": "099-jarra-arandano.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Ramune de Sabores",
+    "categoria": "Bebidas",
+    "archivo": "100-ramune-de-sabores.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Inca Kola / Coca Cola / Sprite",
+    "categoria": "Bebidas",
+    "archivo": "101-inca-kola-coca-cola-sprite.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Agua Mineral",
+    "categoria": "Bebidas",
+    "archivo": "102-agua-mineral.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Sake",
+    "categoria": "Bebidas",
+    "archivo": "103-sake.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Cerveza Orion / Asahi / Kirin",
+    "categoria": "Bebidas",
+    "archivo": "104-cerveza-orion-asahi-kirin.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  },
+  {
+    "nombre": "Cheesecake Japonés",
+    "categoria": "Postres",
+    "archivo": "105-cheesecake-japones.webp",
+    "fuente": "",
+    "imagenUrl": ""
+  }
+]
