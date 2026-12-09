@@ -1,3 +1,4 @@
+import { ComprobanteQR, type DatosComprobanteQR } from './ComprobanteQR';
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { io, type Socket } from 'socket.io-client';
@@ -91,6 +92,16 @@ interface PanelOperativoProps {
 }
 
 type SolicitudEfectivo = {id:string;mesa:string;items:{nombre:string;cantidad:number;nota?:string}[];totalCentimos:number;venceEn:string};
+function CopiaQR({id,token}:{id:string;token:string}){
+ const [datos,setDatos]=useState<DatosComprobanteQR|null>(null);
+ const [error,setError]=useState('');
+ const [cargando,setCargando]=useState(false);
+ async function cargar(){
+  setCargando(true);setError('');
+  try{const r=await fetch(API_URL+'/pagos-qr/comprobantes/'+encodeURIComponent(id),{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(!r.ok)throw Error('No se pudo recuperar el comprobante');setDatos(await r.json());}catch{setError('No se pudo recuperar el comprobante');}finally{setCargando(false);}
+ }
+ return <div className="mt-2">{datos?<ComprobanteQR datos={datos}/>:<button type="button" disabled={cargando} onClick={()=>void cargar()} className="rounded-lg border border-white/20 px-3 py-2">{cargando?'Cargando…':'Consultar copia'}</button>}{error&&<p role="alert">{error}</p>}</div>;
+}
 function PagosEfectivo({token}:{token:string}){
  const [pagos,setPagos]=useState<SolicitudEfectivo[]>([]);
  const [error,setError]=useState('');
@@ -1136,7 +1147,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                 <div className="rounded-xl border border-amber-400/30 p-3 space-y-2">
                   <p className="font-semibold text-xs text-amber-300">Pagos QR de prueba ({pruebasQR.length}) · No incluidos en ventas</p>
                   <p className="text-xs">Total simulado: {money(pruebasQR.reduce((s,o)=>s+(o.pagoDigital?.montoCentimos||0)/100,0))}</p>
-                  {pruebasQR.map(o=><div key={o._id} className="text-xs border-t border-white/10 pt-2">Mesa {o.mesaCodigo} · {money(o.total)} · {o.cerradoEn?'Cerrado':o.entregadoEn?'Entregado':o.estado} <span className="block text-neutral-400 break-all">{o.pagoDigital?.referencia}</span></div>)}
+                  {pruebasQR.map(o=><div key={o._id} className="text-xs border-t border-white/10 pt-2">Mesa {o.mesaCodigo} · {money(o.total)} · {o.cerradoEn?'Cerrado':o.entregadoEn?'Entregado':o.estado} <span className="block text-neutral-400 break-all">{o.pagoDigital?.referencia}</span>{token&&<CopiaQR id={o._id} token={token}/>}</div>)}
                 </div>
                 {ventasHoy.length === 0 ? (
                   <p className="text-xs text-neutral-400">Aún no hay ventas cobradas hoy.</p>
