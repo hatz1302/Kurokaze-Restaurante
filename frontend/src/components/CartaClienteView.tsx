@@ -1,3 +1,5 @@
+import './CartaSignature.css';
+import { ArrowLeft, ArrowUpRight, Search, ShoppingBag, ReceiptText, MapPin } from 'lucide-react';
 import { IlustracionPlato } from './IlustracionPlato';
 import { KuroChat } from './KuroChat';
 import { useEffect, useRef, useState } from 'react';
@@ -40,7 +42,7 @@ function Seguimiento({qrId,claves,volver}:{qrId:string;claves:string[];volver:()
  },[qrId,claves]);
  const etapas=['CONFIRMADO','EN_PREPARACION','LISTO','ENTREGADO'];
  const etiquetas=['Pago confirmado','En preparación','Pedido listo','Pedido entregado'];
- return <section className="space-y-4 max-w-2xl mx-auto">
+ return <section className="signature-tracking space-y-4 max-w-2xl mx-auto">
  <button onClick={volver} className="!bg-stone-900 !text-white rounded-xl px-4 py-2">← Volver a la carta</button>
  <h1 className="text-2xl font-bold !text-stone-900">Mis pedidos</h1>
  <p className="text-sm text-stone-600">Consulta tus pedidos de este navegador. Actualización automática cada 5 segundos.</p>
@@ -55,9 +57,9 @@ function Seguimiento({qrId,claves,volver}:{qrId:string;claves:string[];volver:()
  </article>;})}
  </section>;
 }
-function Foto({producto}:{producto:Producto}) {
+function Foto({producto,detalle=false}:{producto:Producto;detalle?:boolean}) {
  const [fallo,setFallo]=useState(false);
- return <div className="relative w-full aspect-[4/3] bg-stone-200 overflow-hidden flex items-center justify-center">
+ return <div className={"signature-foto relative w-full bg-stone-200 overflow-hidden flex items-center justify-center "+(detalle?"signature-foto-detalle":"aspect-[4/3]")}>
  {producto.imagenUrl && !fallo ? <img src={producto.imagenUrl} alt={producto.nombre} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFallo(true)} decoding="async" className="w-full h-full object-cover"/> : <IlustracionPlato categoria={producto.categoria}/>}
  {producto.imagenUrl.startsWith("/productos/")&&!fallo&&<span className="absolute bottom-1 right-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] text-white">Imagen referencial</span>}
  </div>;
@@ -69,13 +71,13 @@ function Destacados({productos,abrir}:{productos:Producto[];abrir:(id:string)=>v
  const platos=productos.filter(p=>{if(!p.disponible||vistos.has(p.categoria))return false;vistos.add(p.categoria);return true;}).slice(0,5);
  const total=platos.length;
  const plato=platos[indice%Math.max(1,total)];
- return <section aria-label="Especialidades destacadas" className="relative rounded-2xl overflow-hidden bg-[#131714] text-[#f4f0e7] mb-8">
+ return <section aria-label="Especialidades destacadas" className="signature-hero relative overflow-hidden bg-[#131714] text-[#f4f0e7] mb-8">
  <div className="grid md:grid-cols-2">
  <div className="p-6 sm:p-10 flex flex-col justify-center items-start gap-3">
- <p className="text-[#c3a46a] text-xs tracking-[0.25em]">SABORES KUROKAZE</p>
+ <p className="text-[#c3a46a] text-xs tracking-[0.25em]">黒風 / Especialidades</p>
  <h1 className="kuro-editorial text-3xl sm:text-5xl !text-[#f4f0e7]">{plato?.nombre||'Descubre los sabores de Japón'}</h1>
  <p className="text-[#c3a46a]">{plato?soles(plato.precio):'Explora nuestras especialidades'}</p>
- {plato&&<button onClick={()=>abrir(plato.id)} className="!bg-[#c3a46a] !text-stone-900 rounded-xl px-5 py-3">Ver especialidad</button>}
+ {plato&&<button onClick={()=>abrir(plato.id)} className="signature-hero-link">Ver especialidad <ArrowUpRight size={17}/></button>}
  </div>
  {plato&&<Foto key={plato.id+plato.imagenUrl} producto={plato}/>}
  </div>
@@ -336,23 +338,23 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  {enviando&&<div role="status" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"><div className="bg-white rounded-xl p-6 text-stone-900">Verificando pago de prueba…</div></div>}
  {pagoPendiente&&!simulacion&&!enviando&&<section className="fixed inset-0 z-50 bg-[#f4f0e7] p-5 flex items-center justify-center"><div className="w-full max-w-md rounded-2xl bg-white p-6 space-y-4"><h2 className="text-xl font-bold !text-stone-900">Tienes un pago pendiente</h2><p>Recupera o cancela el intento antes de modificar tu carrito.</p>{aviso&&<p role="alert" className="text-amber-800">{aviso}</p>}<button onClick={()=>void enviar()} className="w-full rounded-xl !bg-[#131714] !text-[#c3a46a] p-3">Recuperar pago</button><button onClick={()=>void enviar('RECHAZADO')} className="w-full rounded-xl border p-3 !text-red-700">Cancelar intento</button></div></section>}
  <div inert={pagoPendiente||enviando||!!simulacion}>
- <header className="sticky top-0 z-20 bg-[#131714] text-[#c3a46a] px-4 py-3 text-center">
- <div className="max-w-6xl mx-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-between gap-2 [&>button]:min-w-0 [&>button]:whitespace-normal"><button type="button" onClick={inicio} aria-label="KUROKAZE - Volver al inicio de la carta" className="!bg-transparent !text-[#c3a46a] !border-0 !p-0 col-span-2 sm:col-auto text-center cursor-pointer hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"><span className="block text-xs tracking-[0.4em]">黒風</span><span className="font-japonesa block text-xl sm:text-3xl font-semibold tracking-wider">KUROKAZE</span></button>{qrId&&<button onClick={()=>{setVerPago(false);setVerSeguimiento(v=>!v);setVerOrden(false);window.scrollTo(0,0);}} className="!bg-stone-700 !text-[#c3a46a] rounded-xl px-4 py-2">Mis pedidos ({clavesSeguimiento.length})</button>}{carta&&<button onClick={()=>{setVerPago(false);setVerSeguimiento(false);setVerOrden(v=>!v);setEdicion(null);setAviso('');window.scrollTo(0,0);}} className="!bg-[#c3a46a] !text-stone-900 rounded-xl px-4 py-2 font-bold">Mi orden ({unidades}) · {soles(total)}</button>}</div>
+ <header className="signature-header sticky top-0 z-20">
+ <div className="signature-header-inner"><button type="button" onClick={inicio} aria-label="KUROKAZE - Volver al inicio de la carta" className="!bg-transparent !text-[#c3a46a] !border-0 !p-0 col-span-2 sm:col-auto text-center cursor-pointer hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"><span className="block text-xs tracking-[0.4em]">黒風</span><span className="font-japonesa block text-xl sm:text-3xl font-semibold tracking-wider">KUROKAZE</span></button>{qrId&&<button onClick={()=>{setVerPago(false);setVerSeguimiento(v=>!v);setVerOrden(false);window.scrollTo(0,0);}} className="!bg-stone-700 !text-[#c3a46a] rounded-xl px-4 py-2"><ReceiptText size={17}/> <span>Mis pedidos ({clavesSeguimiento.length})</span></button>}{carta&&<button onClick={()=>{setVerPago(false);setVerSeguimiento(false);setVerOrden(v=>!v);setEdicion(null);setAviso('');window.scrollTo(0,0);}} className="!bg-[#c3a46a] !text-stone-900 rounded-xl px-4 py-2 font-bold"><ShoppingBag size={17}/> <span>Mi orden ({unidades}) · {soles(total)}</span></button>}</div>
  </header>
- <div className="max-w-6xl w-full min-w-0 mx-auto px-3 sm:px-8 py-6">
+ <div className="signature-content max-w-6xl w-full min-w-0 mx-auto px-4 sm:px-8 py-6">
  {verSeguimiento&&qrId?<Seguimiento qrId={qrId} claves={clavesSeguimiento} volver={()=>setVerSeguimiento(false)}/>:<>
  {!carta&&!error&&<p role="status" className="py-16 text-center">Cargando nuestra carta…</p>}
  {error&&!carta&&<section role="alert" className="bg-white rounded-2xl p-6 text-center max-w-lg mx-auto"><h1 className="text-xl font-bold !text-stone-900">Carta no disponible</h1><p className="my-4">{error}</p><button className="rounded-xl bg-stone-900 text-white px-5 py-3" onClick={()=>setRevision(v=>v+1)}>Reintentar</button></section>}
  {carta&&<>
  {error&&<p role="alert" className="mb-4 rounded-xl bg-amber-100 p-3 text-stone-900">No se pudo actualizar la carta. Los precios y el stock mostrados pueden estar desactualizados. {error} Reintentaremos automáticamente.</p>}
  <nav aria-label="Navegación de carta" className="flex flex-wrap items-center justify-between gap-3 mb-5">
- <button onClick={inicio} className="rounded-xl bg-stone-900 text-white px-4 py-2">Inicio</button>
- <span className="rounded-full bg-[#e9dfcc] px-4 py-2 text-sm font-medium">Mesa {carta.mesa.codigo} · Piso {carta.mesa.piso}</span>
+ <button onClick={inicio} className="signature-back">Carta</button>
+ <span className="signature-location"><MapPin size={15}/> Mesa {carta.mesa.codigo} · Piso {carta.mesa.piso}</span>
  </nav>
- <label className="block mb-5"><span className="sr-only">Buscar platos</span><input type="search" value={busqueda} onChange={e=>{setVerPago(false);setBusqueda(e.target.value);setCategoria(null);setDetalle(null);setVerOrden(false);setEdicion(null);setAviso('');}} placeholder="¿Qué se te antoja?" className="w-full rounded-xl border border-stone-300 !bg-white !text-stone-900 px-4 py-3"/></label>
+ {!elegido&&!verOrden&&!verPago&&<label className="signature-search"><Search size={19} aria-hidden="true"/><span className="sr-only">Buscar platos</span><input type="search" value={busqueda} onChange={e=>{setVerPago(false);setBusqueda(e.target.value);setCategoria(null);setDetalle(null);setVerOrden(false);setEdicion(null);setAviso('');}} placeholder="Busca un plato o bebida" className="w-full !bg-transparent !text-stone-900 px-2 py-3"/></label>}
  {falloGuardado&&<p role="status" className="mb-4 rounded-xl bg-amber-100 p-3 text-stone-900">No se pudo guardar el carrito en este navegador. Puedes seguir seleccionando productos, pero podrías perderlos al cerrar la página.</p>}
  {aviso&&<p role="status" className="mb-4 rounded-xl bg-[#e9dfcc] p-3 text-stone-900">{aviso}</p>}
- {verPago?<section className="max-w-lg mx-auto space-y-5 text-left">
+ {verPago?<section className="signature-payment max-w-lg mx-auto space-y-5 text-left">
   <button type="button" onClick={()=>setVerPago(false)} className="!bg-stone-900 !text-white rounded-xl px-4 py-3">← Volver a mi orden</button>
   <div><p className="text-xs text-stone-600">Mi orden / Pago / Confirmación</p><h1 className="text-2xl font-bold !text-stone-900 mt-2">Método de pago</h1><p className="text-sm text-stone-600 mt-2">Elige cómo deseas pagar tu pedido.</p></div>
   <div className="rounded-2xl bg-white p-4 sm:p-5 space-y-3"><p className="text-sm text-stone-600">Mesa {carta.mesa.codigo} · {unidades} unidades</p><div className="border-t border-stone-200 pt-3 flex flex-wrap justify-between gap-2 font-bold text-xl"><span>Total estimado</span><span>{soles(total)}</span></div></div>
@@ -365,10 +367,10 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   </fieldset>
   <p className="rounded-xl bg-[#e9dfcc] p-4 text-sm leading-relaxed">Pago de prueba. No se cobrará dinero real ni se solicitarán datos bancarios.</p>
   <button type="button" disabled={enviando} onClick={()=>void enviar()} className="w-full !bg-[#131714] !text-[#c3a46a] rounded-xl px-4 py-4 font-bold">Continuar con {metodo}</button>
- </section>:verOrden?<section className="bg-white rounded-2xl p-5 sm:p-8"><h1 className="text-2xl font-bold !text-stone-900 !mb-8">Mi orden</h1>
+ </section>:verOrden?<section className="signature-cart"><h1 className="text-2xl font-bold !text-stone-900 !mb-8">Mi orden</h1>
  {!carrito.length&&<p>Tu carrito está vacío.</p>}
- {carrito.map((l,i)=>{const p=productos.find(x=>x.id===l.productoId);const cambioPrecio=p&&l.precioInicial!==undefined&&Math.round(p.precio*100)!==Math.round(l.precioInicial*100);return <div key={l.productoId+'|'+l.nota} className="border-b border-stone-200 py-6 grid gap-4 sm:grid-cols-[96px_1fr] text-left">
- <div className="w-24 rounded-xl overflow-hidden">{p?<Foto key={p.imagenUrl} producto={p}/>:<div className="aspect-[4/3] bg-stone-100 flex items-center justify-center text-xs text-stone-600">No disponible</div>}</div>
+ {carrito.map((l,i)=>{const p=productos.find(x=>x.id===l.productoId);const cambioPrecio=p&&l.precioInicial!==undefined&&Math.round(p.precio*100)!==Math.round(l.precioInicial*100);return <div key={l.productoId+'|'+l.nota} className="signature-cart-line border-b border-stone-200 py-6 grid gap-4 grid-cols-[80px_minmax(0,1fr)] sm:grid-cols-[112px_minmax(0,1fr)] text-left">
+ <div className="w-full overflow-hidden">{p?<Foto key={p.imagenUrl} producto={p}/>:<div className="aspect-[4/3] bg-stone-100 flex items-center justify-center text-xs text-stone-600">No disponible</div>}</div>
  <div className="min-w-0 flex flex-col gap-4"><div className="flex flex-wrap justify-between gap-2"><p className="font-bold break-words">{p?.nombre||l.nombre||'Producto no disponible'}</p><strong>{p?soles(p.precio*l.cantidad):'—'}</strong></div>
  <div className="flex flex-wrap items-center gap-3"><button aria-label={'Disminuir '+(p?.nombre||'cantidad')} disabled={l.cantidad<=1} onClick={()=>ajustar(i,-1)} className="!bg-stone-100 !text-stone-900 rounded-lg px-4 py-2">−</button><strong>{l.cantidad}</strong><button aria-label={'Aumentar '+(p?.nombre||'cantidad')} disabled={!!error||!p||acumuladas(l.productoId)>=limite(p)} onClick={()=>ajustar(i,1)} className="!bg-stone-100 !text-stone-900 rounded-lg px-4 py-2">+</button><button onClick={()=>{setCarrito(prev=>prev.filter((_,j)=>j!==i));setEdicion(null);setAviso('Producto eliminado');}} className="!bg-stone-100 !text-red-700 rounded-lg px-3 py-2">Eliminar</button></div>
  {edicion===i?<div className="rounded-xl border border-stone-200 bg-[#f4f0e7] p-4 flex flex-col gap-3"><label className="block text-sm font-medium">Comentario para cocina<textarea maxLength={250} value={notaEdicion} onChange={e=>setNotaEdicion(e.target.value)} className="block w-full !mt-2 rounded-lg border border-stone-300 !bg-white !text-stone-900 p-3" rows={3}/></label><div className="flex flex-wrap gap-2"><button onClick={()=>guardarNota(i)} className="!bg-stone-900 !text-white rounded-lg px-3 py-2">Guardar comentario</button><button onClick={()=>setEdicion(null)} className="!bg-stone-100 !text-stone-900 rounded-lg px-3 py-2">Cancelar</button></div></div>:<div className="rounded-xl border border-stone-200 bg-[#f4f0e7] p-4 flex flex-col items-start gap-2"><p className="text-xs font-semibold uppercase tracking-wide text-stone-600">Comentario para cocina</p><p className="break-words whitespace-pre-wrap text-sm w-full">{l.nota||'Sin comentario'}</p><button onClick={()=>{setEdicion(i);setNotaEdicion(l.nota);}} className="!bg-stone-100 !text-stone-900 rounded-lg px-3 py-2">Editar comentario</button></div>}
@@ -379,27 +381,27 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  {carrito.length>0&&!error&&validacion.clave===claveValidacion&&validacion.error&&<p role="status" className="mt-4 rounded-xl bg-amber-100 p-4 text-amber-900">No se pudo comprobar el stock conjunto. Reintentaremos al actualizar la carta.</p>}
  <div className="pt-6 flex flex-col gap-5 items-stretch sm:items-end">{carrito.length>0&&<button onClick={()=>{if(window.confirm('¿Vaciar todo el carrito?')){setCarrito([]);setEdicion(null);setAviso('Carrito vacío');}}} className="!bg-stone-100 !text-red-700 rounded-lg px-4 py-2">Vaciar carrito</button>}
  <div className="w-full rounded-xl bg-[#f4f0e7] p-4 sm:p-5 flex flex-col gap-3 text-left"><p className="flex flex-wrap justify-between gap-2 text-xl font-bold"><span>Total estimado</span><span>{soles(total)}</span></p><p className="text-sm text-stone-600 leading-relaxed">Pago de prueba sin dinero real. El pedido confirmado se envía directamente a cocina. El carrito se guarda en este navegador durante cuatro horas desde el último cambio.</p>{carrito.length>0&&<button type="button" disabled={enviando} onClick={()=>{setToast(null);setAviso('');setVerPago(true);window.scrollTo(0,0);}} className="w-full !bg-[#131714] !text-[#c3a46a] rounded-xl px-4 py-3 font-bold disabled:opacity-50">{enviando?'Enviando…':'Pagar pedido (prueba)'}</button>}</div><button onClick={()=>{setVerOrden(false);setEdicion(null);}} className="!bg-stone-900 !text-white rounded-xl px-4 py-3">Seguir agregando productos</button></div></section>:elegido?<section>
- <button onClick={()=>setDetalle(null)} className="mb-4 rounded-xl bg-stone-900 text-white px-4 py-2">← {categoria||busqueda.trim()?'Volver a productos':'Volver al inicio'}</button>
- <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white rounded-2xl overflow-hidden">
- <Foto key={elegido.id+elegido.imagenUrl} producto={elegido}/>
- <div className="min-w-0 p-4 sm:p-6"><p className="text-stone-600">{elegido.categoria}</p><h1 className="text-3xl font-bold !text-stone-900 my-3">{elegido.nombre}</h1><p className="text-stone-700 whitespace-pre-line">{elegido.descripcion||'Consulta al personal para conocer más sobre este plato.'}</p><p className="text-2xl font-bold my-4">{soles(elegido.precio)}</p><p className="text-stone-700">{elegido.disponible?'Disponible':'No disponible'}</p>{elegido.disponible&&<div className="mt-5 space-y-4"><div className="flex flex-wrap items-center gap-3"><span>Cantidad</span><button aria-label="Disminuir cantidad" disabled={cantidad<=1} onClick={()=>setCantidad(n=>Math.max(1,n-1))} className="!bg-stone-100 !text-stone-900 px-4 py-2">−</button><strong>{cantidad}</strong><button aria-label="Aumentar cantidad" disabled={cantidad>=restantes} onClick={()=>setCantidad(n=>Math.min(restantes,n+1))} className="!bg-stone-100 !text-stone-900 px-4 py-2">+</button></div><label className="block">Comentario para cocina (opcional)<textarea value={nota} maxLength={250} onChange={e=>setNota(e.target.value)} placeholder="Ej. Poco picante, sin cebolla" className="block w-full mt-2 rounded-xl border border-stone-300 !bg-white !text-stone-900 p-3" rows={3}/></label>{restantes===0?<p role="status" className="text-amber-800">Ya alcanzaste el límite disponible de este producto.</p>:<p className="text-sm text-stone-600">Puedes agregar hasta {restantes} unidades más.</p>}<button disabled={!!error||cantidad>restantes} onClick={()=>agregar(elegido,cantidad,nota)} className="w-full !bg-[#131714] !text-[#c3a46a] rounded-xl px-4 py-3 font-bold">Agregar al carrito · {soles(elegido.precio*cantidad)}</button></div>}</div>
+ <button onClick={()=>setDetalle(null)} className="signature-back mb-5"><ArrowLeft size={17}/> {categoria||busqueda.trim()?'Volver a productos':'Volver al inicio'}</button>
+ <div className="signature-detail">
+ <Foto key={elegido.id+elegido.imagenUrl} producto={elegido} detalle/>
+ <div className="signature-detail-copy min-w-0"><p className="signature-kicker">{elegido.categoria}</p><h1 className="signature-title">{elegido.nombre}</h1><p className="text-stone-700 whitespace-pre-line">{elegido.descripcion||'Consulta al personal para conocer más sobre este plato.'}</p><p className="signature-price">{soles(elegido.precio)}</p><p className={"signature-status "+(elegido.disponible?"is-available":"")}>{elegido.disponible?'Disponible':'No disponible'}</p>{elegido.disponible&&<div className="signature-detail-form"><div className="signature-quantity"><span>Cantidad</span><button aria-label="Disminuir cantidad" disabled={cantidad<=1} onClick={()=>setCantidad(n=>Math.max(1,n-1))} className="signature-step">−</button><strong>{cantidad}</strong><button aria-label="Aumentar cantidad" disabled={cantidad>=restantes} onClick={()=>setCantidad(n=>Math.min(restantes,n+1))} className="signature-step">+</button></div><label className="block">Comentario para cocina (opcional)<textarea value={nota} maxLength={250} onChange={e=>setNota(e.target.value)} placeholder="Ej. Poco picante, sin cebolla" className="block w-full mt-2 rounded-xl border border-stone-300 !bg-white !text-stone-900 p-3" rows={3}/></label>{restantes===0?<p role="status" className="text-amber-800">Ya alcanzaste el límite disponible de este producto.</p>:<p className="text-sm text-stone-600">Puedes agregar hasta {restantes} unidades más.</p>}<button disabled={!!error||cantidad>restantes} onClick={()=>agregar(elegido,cantidad,nota)} className="signature-add"><span><ShoppingBag size={18}/> Añadir a mi orden</span><strong>{soles(elegido.precio*cantidad)}</strong></button></div>}</div>
  </div></section>:!categoria&&!busqueda.trim()?<>
  <Destacados productos={productos} abrir={abrirProducto}/>
- <h2 className="text-2xl font-bold !text-stone-900 mb-5">Empieza tu pedido aquí</h2>
- <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
- {categorias.map(cat=>{const grupo=productos.filter(p=>p.categoria===cat);const foto=grupo.find(p=>p.disponible&&p.imagenUrl)||grupo.find(p=>p.imagenUrl)||grupo[0];return <button key={cat} onClick={()=>abrirCategoria(cat)} className="!p-0 !bg-white !text-stone-900 rounded-2xl overflow-hidden border border-stone-200 shadow-sm text-center"><Foto key={foto.id+foto.imagenUrl} producto={foto}/><div className="p-3"><p className="font-bold break-words">{cat}</p><p className="text-xs text-stone-600">{grupo.length} productos</p></div></button>})}
+ <h2 className="text-2xl font-bold !text-stone-900 mb-5">Explora la carta</h2>
+ <div className="signature-categories">
+ {categorias.map(cat=>{const grupo=productos.filter(p=>p.categoria===cat);const foto=grupo.find(p=>p.disponible&&p.imagenUrl)||grupo.find(p=>p.imagenUrl)||grupo[0];return <button key={cat} onClick={()=>abrirCategoria(cat)} className="signature-category"><Foto key={foto.id+foto.imagenUrl} producto={foto}/><div className="p-3"><p className="font-bold break-words">{cat}</p><span className="signature-category-meta">{grupo.length} opciones <ArrowUpRight size={15}/></span></div></button>})}
  </div>{!categorias.length&&<p>No hay categorías disponibles.</p>}
  </>:<section>
  <button onClick={inicio} className="mb-4 rounded-xl bg-stone-900 text-white px-4 py-2">← Todas las categorías</button>
- <div className="flex flex-wrap gap-2 mb-5">{categorias.map(cat=><button key={cat} onClick={()=>abrirCategoria(cat)} className={'rounded-xl px-3 py-2 '+(cat===categoria?'!bg-stone-900 !text-white':'!bg-white !text-stone-900')}>{cat}</button>)}</div>
+ <div className="signature-tabs">{categorias.map(cat=><button key={cat} onClick={()=>abrirCategoria(cat)} aria-pressed={cat===categoria} className={'signature-tab '+(cat===categoria?'is-active':'')}>{cat}</button>)}</div>
  <h2 className="text-2xl font-bold !text-stone-900 mb-4">{categoria||'Resultados de búsqueda'}</h2>
  {!filtrados.length&&<p>No encontramos productos.</p>}
- <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
- {filtrados.map(p=><button key={p.id} onClick={()=>abrirProducto(p.id)} className="!p-0 !bg-white !text-stone-900 text-left rounded-2xl overflow-hidden border border-stone-200 shadow-sm flex flex-col transition-shadow hover:shadow-lg focus-visible:ring-2 focus-visible:ring-amber-500"><Foto key={p.imagenUrl} producto={p}/><div className="p-3 flex flex-col flex-1 gap-2 w-full"><p className="font-bold break-words">{p.nombre}</p>{p.descripcion&&<p className="text-xs text-stone-600 line-clamp-2">{p.descripcion}</p>}<strong>{soles(p.precio)}</strong><span className={'text-xs rounded-full px-2 py-1 '+(p.disponible?'bg-emerald-100 text-emerald-900':'bg-stone-200 text-stone-700')}>{p.disponible?'Disponible':'No disponible'}</span><span className="mt-auto text-sm rounded-lg px-2 py-2 text-center !bg-[#131714] !text-[#c3a46a]">{p.disponible?'Agregar al carrito':'Ver detalle'}</span></div></button>)}
+ <div className="signature-products">
+ {filtrados.map(p=><button key={p.id} onClick={()=>abrirProducto(p.id)} className="signature-product"><Foto key={p.imagenUrl} producto={p}/><div className="signature-product-copy"><p className="font-bold break-words">{p.nombre}</p>{p.descripcion&&<p className="text-xs text-stone-600 line-clamp-2">{p.descripcion}</p>}<strong>{soles(p.precio)}</strong><span className={'text-xs rounded-full px-2 py-1 '+(p.disponible?'bg-emerald-100 text-emerald-900':'bg-stone-200 text-stone-700')}>{p.disponible?'Disponible':'No disponible'}</span><span className="signature-product-link">{p.disponible?'Ver plato':'Ver detalle'} <ArrowUpRight size={16}/></span></div></button>)}
  </div></section>}
  </>}
  </>}
  {qrId&&carta&&<KuroChat api={API} qrId={qrId} products={productos} hidden={!!error||pagoPendiente||enviando||!!simulacion||verPago||verSeguimiento} onSelect={id=>{setVerOrden(false);abrirProducto(id)}}/>}
- </div><footer className="text-center text-sm text-stone-600 p-6">KUROKAZE · Gracias por tu visita</footer>
+ </div><footer className="signature-footer"><span lang="ja">ありがとうございます</span><span>Gracias por tu visita · KUROKAZE</span></footer>
  </div></main>;
 }
