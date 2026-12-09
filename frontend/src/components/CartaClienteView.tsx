@@ -1,4 +1,5 @@
 import './CartaSignature.css';
+import { ComprobanteQR, type DatosComprobanteQR } from './ComprobanteQR';
 import { ArrowLeft, ArrowUpRight, Search, ShoppingBag, ReceiptText, MapPin } from 'lucide-react';
 import { IlustracionPlato } from './IlustracionPlato';
 import { KuroChat } from './KuroChat';
@@ -17,7 +18,7 @@ const opcionesPago: {nombre:MetodoPago; descripcion:string; sigla:string; color:
  {nombre:'Tarjeta',descripcion:'Crédito o débito',sigla:'T',color:'#344563'},
  {nombre:'Efectivo',descripcion:'Confirmación presencial por caja',sigla:'S/',color:'#42744b'},
 ];
-type PedidoSeguimiento={id:string;codigo:string;estado:string;items:{nombre:string;cantidad:number;nota?:string}[];totalCentimos:number;fecha:string;cerrado:boolean;metodo?:MetodoPago|null};
+type PedidoSeguimiento={id:string;codigo:string;estado:string;items:{nombre:string;cantidad:number;nota?:string}[];totalCentimos:number;fecha:string;cerrado:boolean;metodo?:MetodoPago|null;comprobante?:Omit<DatosComprobanteQR,'totalCentimos'|'metodo'|'fecha'>};
 const claveSeguimiento=(qrId:string)=>'kurokaze:seguimiento:v1:'+qrId;
 function recuperarClaves(qrId:string|undefined):string[]{
  try{const v=JSON.parse(localStorage.getItem(claveSeguimiento(qrId||''))||'[]');return Array.isArray(v)?v.filter((k:unknown)=>typeof k==='string'&&/^[a-zA-Z0-9_-]{32,80}$/.test(k)).slice(-30):[];}catch{return [];}
@@ -54,6 +55,7 @@ function Seguimiento({qrId,claves,volver}:{qrId:string;claves:string[];volver:()
  <ol className="space-y-3" aria-label="Estado del pedido">{etiquetas.map((e,i)=><li key={e} aria-current={i===paso?'step':undefined} className={'flex items-center gap-3 '+(i<=paso?'text-emerald-800':'text-stone-500')}><span className={'w-8 h-8 rounded-full flex items-center justify-center '+(i<=paso?'bg-emerald-100':'bg-stone-100')}>{i<=paso?'✓':i+1}</span><span className={i===paso?'font-bold':''}>{e}</span></li>)}</ol>
  <div className="border-t border-stone-200 pt-3 space-y-2">{p.items.map((i,j)=><div key={j}><p>{i.cantidad} × {i.nombre}</p>{i.nota&&<p className="text-xs text-stone-600 break-words">{i.nota}</p>}</div>)}</div>
  <p className="text-xs text-stone-600">Pago simulado{p.metodo?' · '+p.metodo:''} · Sin cobro adicional</p>
+ {p.comprobante&&<ComprobanteQR datos={{...p.comprobante,totalCentimos:p.totalCentimos,metodo:p.metodo,fecha:p.fecha}}/>}
  </article>;})}
  </section>;
 }
