@@ -32,7 +32,9 @@ export interface PagoInfo {
   montoRecibido?: number | null;
   vuelto?: number | null;
   comprobante?: string | null;
-  tipoComprobante?: 'SIMPLE' | 'DNI';
+  tipoComprobante?: 'SIMPLE' | 'DNI' | 'FACTURA';
+  clienteRuc?: string | null;
+  clienteDireccion?: string | null;
   clienteDni?: string | null;
   clienteNombre?: string | null;
   pagadoEn?: string | null;
