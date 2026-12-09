@@ -54,3 +54,16 @@
 @media(min-width:1100px){.signature-products{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:480px){.signature-header{padding:10px 12px}.signature-header-inner{gap:8px}.signature-header-inner>button:first-child{flex-basis:100%;text-align:left}.signature-header-inner>button:not(:first-child){flex:1;font-size:12px;padding:8px}.signature-add{font-size:14px}.signature-content{padding-bottom:100px}}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.signature-product img,.signature-category img{transition:transform 220ms ease}.signature-product:hover img,.signature-category:hover img{transform:scale(1.025)}.signature-add:hover{background:#30342d}.signature-back:hover,.signature-tab:hover{color:var(--sig-red)}}
+
+/* Small result sets: use the available width instead of an empty fourth column. */
+@media(min-width:1100px){
+ .signature-products-short{grid-template-columns:repeat(3,minmax(0,1fr));max-width:100%}
+ .signature-products-short .signature-foto{aspect-ratio:5/4}
+}
+/* Clear rhythm between heading, imagery and purchase information. */
+.signature-product-copy>p.line-clamp-2{line-height:1.55}
+.signature-detail-copy>p.whitespace-pre-line{line-height:1.75;max-width:56ch}
+.signature-hero .signature-foto{aspect-ratio:5/4}
+.signature-hero .signature-hero-link{color:#f5f1e8}
+.signature-payment .rounded-2xl,.signature-cart .rounded-2xl{border-radius:6px}
+@media(prefers-reduced-motion:reduce){.signature-category img,.signature-product img{transform:none!important;transition:none!important}}
