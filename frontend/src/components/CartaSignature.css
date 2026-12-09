@@ -67,3 +67,5 @@
 .signature-hero .signature-hero-link{color:#f5f1e8}
 .signature-payment .rounded-2xl,.signature-cart .rounded-2xl{border-radius:6px}
 @media(prefers-reduced-motion:reduce){.signature-category img,.signature-product img{transform:none!important;transition:none!important}}
+
+.signature-choice-note{margin-top:14px;border-left:2px solid #aa8b54;padding:9px 12px;color:#625c50;font-size:14px;line-height:1.6;background:#ece6d9}
