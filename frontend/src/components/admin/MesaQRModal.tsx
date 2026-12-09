@@ -2,12 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Copy, Download } from 'lucide-react';
 
+declare const __KURO_LAN_URLS__: string[];
+
 export function MesaQRModal({ mesa, cerrar }: { mesa: { codigo: string; qrId: string; activo?: boolean }; cerrar: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [imagen, setImagen] = useState('');
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
-  const base = (import.meta.env.VITE_PUBLIC_URL || window.location.origin).replace(/\/+$/, '');
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  const opciones = [...new Set([...(local ? __KURO_LAN_URLS__ : [window.location.origin]), window.location.origin, ...(import.meta.env.VITE_PUBLIC_URL ? [import.meta.env.VITE_PUBLIC_URL] : [])])];
+  const [url, setUrl] = useState(opciones[0]);
+  const base = url.replace(/\/+$/, '');
   const enlace = base + '/carta/' + encodeURIComponent(mesa.qrId);
   useEffect(() => { const d = ref.current; d?.showModal(); return () => d?.close(); }, []);
   useEffect(() => {
@@ -30,7 +35,8 @@ export function MesaQRModal({ mesa, cerrar }: { mesa: { codigo: string; qrId: st
     </div>
     {mesa.activo===false&&<p className="mt-3 text-sm text-amber-300">Mesa inactiva.</p>}
     <label className="block mt-4 text-sm">Enlace de la carta<input readOnly value={enlace} onFocus={e=>e.target.select()} className="mt-1 w-full rounded-lg border border-white/20 bg-neutral-950 p-2 text-xs"/></label>
-    <p className="text-xs text-neutral-400 mt-2">Para probar desde un celular, configura VITE_PUBLIC_URL con una dirección accesible en la red. La carta completa se implementará en una fase posterior.</p>
+    <label className="block mt-3 text-sm">Dirección de acceso<select value={url} onChange={e=>{setImagen('');setError('');setUrl(e.target.value);}} className="mt-1 w-full rounded-lg border border-white/20 bg-neutral-950 p-2 text-xs">{opciones.map(o=><option key={o} value={o}>{o}</option>)}</select></label>
+    <p className="text-xs text-neutral-400 mt-2">Escanea el QR para acceder a la carta digital y consultar a Kuro. Para usarlo desde un celular, conecta ambos dispositivos a la misma red y selecciona la dirección de esa red.</p>
     <div className="flex flex-wrap gap-2 mt-4">
       <button type="button" onClick={()=>void copiar()} className="flex items-center gap-2 rounded-lg border border-white/20 p-3 text-sm"><Copy size={16}/> Copiar enlace</button>
       {imagen&&<a href={imagen} download={'KUROKAZE-'+mesa.codigo+'-QR.png'} className="flex items-center gap-2 rounded-lg bg-amber-400 text-neutral-950 font-semibold p-3 text-sm"><Download size={16}/> Descargar PNG</a>}
