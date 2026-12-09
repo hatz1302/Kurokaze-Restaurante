@@ -113,3 +113,5 @@
  .kuro-carta .kuro-chat .kuro-launch{min-height:48px}
 }
 @media(prefers-reduced-motion:reduce){.kuro-carta *, .kuro-carta *::before,.kuro-carta *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+@media(max-width:480px){.kuro-carta .signature-cart-line{grid-template-columns:88px minmax(0,1fr);gap:12px;padding-block:16px}.kuro-carta .signature-cart-line>div:nth-child(2){gap:10px}.kuro-carta .signature-cart-controls{gap:4px}.kuro-carta .signature-cart-controls button{padding-inline:8px;min-width:36px}.kuro-carta .signature-cart-note{padding:8px 0;border:0;gap:2px}.kuro-carta .signature-cart-note button{padding-inline:0;background:transparent!important;text-decoration:underline}.kuro-carta .signature-cart-line .signature-foto{aspect-ratio:1}.kuro-carta .signature-cart-line .signature-foto span{font-size:9px;line-height:1.1}}
