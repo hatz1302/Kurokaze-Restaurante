@@ -2,8 +2,6 @@
 
 Sistema web académico de gestión de restaurante-bar con atención por mesas, cocina, caja y administración.
 
-> Estado: cierre de la versión académica confirmado por el responsable del proyecto. Rama de integración y entrega: `develop`. Consultar [cierre técnico y evidencias](docs/CIERRE-TECNICO.md). No equivale a certificación para producción.
-
 ## Tecnologías
 
 - Frontend: React, TypeScript, Vite, Tailwind CSS.
