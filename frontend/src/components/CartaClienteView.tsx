@@ -155,6 +155,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
   return ()=>window.clearInterval(timer);
  },[simulacion]);
  const [metodo,setMetodo]=useState<MetodoPago>('Yape');
+ const [comprobante,setComprobante]=useState({tipo:'SIMPLE',documento:'',nombre:'',direccion:'',correo:'',celular:''});
  const bloqueo=useRef(false);
  const [cantidad,setCantidad]=useState(1);
  const [nota,setNota]=useState('');
@@ -266,8 +267,10 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
    const items=pendiente?.items||carrito.map(l=>({productoId:l.productoId,cantidad:l.cantidad,nota:l.nota,precioUnitario:productos.find(p=>p.id===l.productoId)!.precio}));
    const clave=pendiente?.clave||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
    const metodoIntento=pendiente?pendiente.metodo:metodo;
+   const datos=pendiente?pendiente.comprobante:comprobante;
+   if(!pendiente&&((datos.tipo==='DNI'&&(!/^\d{8}$/.test(datos.documento)||!datos.nombre.trim()))||(datos.tipo==='FACTURA'&&(!/^\d{11}$/.test(datos.documento)||!datos.nombre.trim()||!datos.direccion.trim()))||(datos.correo&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.correo))||(datos.celular&&!/^9\d{8}$/.test(datos.celular)))){setAviso('Revisa los datos del comprobante y contacto.');return;}
    if(pendiente&&opcionesPago.some(o=>o.nombre===metodoIntento))setMetodo(metodoIntento);
-   localStorage.setItem(storageKey,JSON.stringify({clave,items,metodo:metodoIntento}));setPagoPendiente(true);
+   localStorage.setItem(storageKey,JSON.stringify({clave,items,metodo:metodoIntento,comprobante:datos}));setPagoPendiente(true);
    const base=API+'/publico/carta/'+encodeURIComponent(qrId)+'/checkout';
    const post=async(url:string,body:object)=>{
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
@@ -276,7 +279,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
     return d;
    };
    let d;
-   try { d=await post(base,{clave,items,metodo:metodoIntento}); } catch(e) {
+   try { d=await post(base,{clave,items,metodo:metodoIntento,comprobante:datos}); } catch(e) {
     if(!pendiente&&[400,404,409].includes((e as {status?:number}).status||0)){localStorage.removeItem(storageKey);setPagoPendiente(false);}
     throw e;
    }
@@ -294,7 +297,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
     const claves=[...new Set([...recuperarClaves(qrId),clave as string])].slice(-30);
     localStorage.setItem(claveSeguimiento(qrId),JSON.stringify(claves));setClavesSeguimiento(claves);setVerSeguimiento(true);setVerPago(false);setVerOrden(false);window.scrollTo(0,0);
     localStorage.removeItem(claveCarrito(qrId));localStorage.removeItem(storageKey);setPagoPendiente(false);
-    setCarrito([]);setEdicion(null);setAviso('Pago de prueba confirmado. Tu pedido fue enviado a cocina.');
+    setComprobante({tipo:'SIMPLE',documento:'',nombre:'',direccion:'',correo:'',celular:''});setCarrito([]);setEdicion(null);setAviso('Pago de prueba confirmado. Tu pedido fue enviado a cocina.');
    }else if(['RECHAZADO','VENCIDO'].includes(d.estado)){
     setSimulacion(null);localStorage.removeItem(storageKey);setPagoPendiente(false);setAviso('Pago '+d.estado.toLowerCase()+'. Conservamos tu carrito.');
    }else throw Error('Resultado pendiente');
@@ -367,6 +370,20 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
     <span className="flex-1 min-w-0"><span className="block font-bold">{p.nombre}</span><span className="block text-sm text-stone-600">{p.descripcion}</span></span>
     <input type="radio" name="metodoPago" value={p.nombre} checked={metodo===p.nombre} onChange={()=>setMetodo(p.nombre)} className="!w-5 !h-5 shrink-0 accent-[#b99a50]"/>
    </label>)}
+  </fieldset>
+  <fieldset className="rounded-2xl bg-white p-4 space-y-3 min-w-0">
+   <legend className="font-bold">Tipo de comprobante</legend>
+   {([{tipo:'SIMPLE',label:'Boleta simple'},{tipo:'DNI',label:'Boleta con DNI'},{tipo:'FACTURA',label:'Factura'}]).map(o=><label key={o.tipo} className="flex items-center gap-3"><input type="radio" name="comprobante" checked={comprobante.tipo===o.tipo} onChange={()=>setComprobante(v=>({...v,tipo:o.tipo,documento:'',nombre:'',direccion:''}))} className="!w-5 !h-5 accent-[#b99a50]"/>{o.label}</label>)}
+   {comprobante.tipo!=='SIMPLE'&&<>
+    <label className="block text-sm">{comprobante.tipo==='DNI'?'DNI':'RUC'}<input inputMode="numeric" maxLength={comprobante.tipo==='DNI'?8:11} value={comprobante.documento} onChange={e=>setComprobante(v=>({...v,documento:e.target.value.replace(/\D/g,'')}))} className="block w-full border rounded-lg p-3 !bg-white !text-stone-900"/></label>
+    <label className="block text-sm">{comprobante.tipo==='DNI'?'Nombre completo':'Razón social'}<input maxLength={200} value={comprobante.nombre} onChange={e=>setComprobante(v=>({...v,nombre:e.target.value}))} className="block w-full border rounded-lg p-3 !bg-white !text-stone-900"/></label>
+    {comprobante.tipo==='FACTURA'&&<label className="block text-sm">Dirección fiscal<input maxLength={250} value={comprobante.direccion} onChange={e=>setComprobante(v=>({...v,direccion:e.target.value}))} className="block w-full border rounded-lg p-3 !bg-white !text-stone-900"/></label>}
+   </>}
+   <details className="border-t border-stone-200 pt-3 space-y-3"><summary className="cursor-pointer font-medium">Contacto (opcional)</summary>
+    <label className="block text-sm">Correo electrónico<input type="email" maxLength={254} value={comprobante.correo} onChange={e=>setComprobante(v=>({...v,correo:e.target.value}))} className="block w-full border rounded-lg p-3 !bg-white !text-stone-900"/></label>
+    <label className="block text-sm">Celular<input type="tel" maxLength={9} value={comprobante.celular} onChange={e=>setComprobante(v=>({...v,celular:e.target.value.replace(/\D/g,'')}))} className="block w-full border rounded-lg p-3 !bg-white !text-stone-900"/></label>
+    <p className="text-xs text-stone-600">Datos opcionales. No se realiza envío automático. Usa datos ficticios en esta demostración.</p>
+   </details>
   </fieldset>
   <p className="rounded-xl bg-[#e9dfcc] p-4 text-sm leading-relaxed">Pago de prueba. No se cobrará dinero real ni se solicitarán datos bancarios.</p>
   <button type="button" disabled={enviando} onClick={()=>void enviar()} className="w-full !bg-[#131714] !text-[#c3a46a] rounded-xl px-4 py-4 font-bold">Continuar con {metodo}</button>
