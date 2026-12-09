@@ -54,6 +54,16 @@ Abrir http://localhost:5173/. API: http://localhost:4000/api. Estado del backend
 
 El comando setup instala las dependencias con npm ci y crea los archivos .env si no existen. Genera automáticamente un JWT_SECRET independiente para cada instalación. No reemplaza configuraciones existentes. Ctrl+C detiene los servidores.
 
+## Preparar el asistente Kuro (Windows)
+
+Instalar Python 3.12 y abrir otra terminal desde la raíz. Seguir [las instrucciones de entrenamiento V2](ai-service/README.md#primera-instalación-generar-v2) después de crear el entorno e instalar requirements.txt. Iniciar FastAPI con el comando indicado allí y comprobar http://127.0.0.1:8000/health. Gemini es opcional. No compartir claves ni artefactos de origen desconocido.
+
+## Acceso desde el celular
+
+En desarrollo Vite escucha en el puerto 5173 y reenvía API y Socket.IO al backend local en 4000. No es necesario cambiar las IP de VITE_API_URL o VITE_SOCKET_URL para este modo. Abrir localhost:5173 en la PC, entrar a Administración > Mesas y QR y seleccionar la dirección de red correcta en Ver QR. Si hay varios adaptadores, usar ipconfig para identificar la IPv4 de Wi-Fi o Ethernet. Ambos dispositivos deben estar en la misma red privada. Si Windows solicita permiso de firewall, permitir Node únicamente en redes privadas; no desactivar el firewall ni abrir puertos en el router. No exponer esta instalación de demostración a Internet.
+
+Al cambiar de red, reiniciar npm run dev y volver a generar el PNG del QR. El identificador de mesa se conserva, pero los QR impresos con una IP anterior no se actualizan automáticamente. Si el teléfono no conecta, comprobar aislamiento de clientes Wi-Fi y probar primero la URL de red desde la PC.
+
 ## Usuarios de demostración
 
 | Rol | Correo | Contraseña |
