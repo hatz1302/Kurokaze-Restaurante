@@ -17,3 +17,5 @@
 @keyframes kuro-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@keyframes kuro-pulse{to{opacity:.45}}
 @media(max-width:480px){.kuro-chat{right:8px;bottom:8px;max-width:calc(100vw - 16px)}.kuro-panel{width:calc(100vw - 16px);height:min(620px,calc(100dvh - 16px))}}
 @media(prefers-reduced-motion:reduce){.kuro-chat *{animation:none!important}}
+
+.kuro-chat{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));color-scheme:light}.kuro-product img{flex-shrink:0}.kuro-message{min-width:0}.kuro-product strong{overflow-wrap:anywhere}.kuro-form button{flex-shrink:0}.kuro-history{scrollbar-width:thin}.kuro-head button{min-width:40px;min-height:40px}@media(max-width:480px){.kuro-chat{right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom))}.kuro-panel{height:min(620px,calc(100dvh - 24px - env(safe-area-inset-bottom)))}}
