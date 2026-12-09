@@ -26,6 +26,10 @@ app.set('io', io);
 
 app.use(cors({ origin: origins }));
 app.use(express.json());
+app.disable('x-powered-by');
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, proyecto: 'Kurokaze Restaurante-Bar' });
+});
 app.use('/api/auth', authRoutes);
 app.use('/api/usuarios', usuarioRoutes);
 app.use('/api', operacionRoutes);
@@ -53,9 +57,7 @@ mongoose.connect(MONGO_URI)
   })
   .catch((err) => { console.error('Error iniciando Kurokaze:', err.message); process.exit(1); });
 
-app.get('/api/health', (req, res) => {
-  res.json({ ok: true, proyecto: 'Kurokaze Restaurante-Bar' });
-});
+
 
 io.use(async (socket, next) => {
   try {
