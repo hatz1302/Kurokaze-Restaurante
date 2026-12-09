@@ -13,7 +13,7 @@ const API = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 const SOCKET = import.meta.env.VITE_SOCKET_URL || 'http://localhost:4000';
 const campo = 'w-full rounded-lg border border-white/15 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-amber-400';
 const boton = 'rounded-lg border border-white/15 px-3 h-10 text-sm flex items-center justify-center gap-2 disabled:opacity-50';
-const dorado = boton + ' bg-amber-400 text-neutral-950 font-semibold';
+const dorado = boton + ' bg-[var(--kuro-gold)] text-neutral-950 font-semibold';
 const modos: Record<string,string> = { SinControl: 'Sin control', Receta: 'Por receta', Unidades: 'Por unidades', Mixto: 'Mixto' };
 const moneda = (v: number) => v.toLocaleString('es-PE', { style: 'currency', currency: 'PEN' });
 function Foto({ url }: { url: string }) {
@@ -117,7 +117,7 @@ export function ProductosView() {
   const actual=Math.min(pagina,totalPaginas);
   const conteos=[['Productos',productos.length],['Activos',productos.filter(p=>p.activo).length],['Habilitados manualmente',productos.filter(p=>p.activo&&p.disponible).length],['Inactivos',productos.filter(p=>!p.activo).length]] as const;
   return <>
-    <header className="flex flex-wrap items-center justify-between gap-4 mb-6"><div><p className="text-xs uppercase tracking-widest text-amber-400">Administración de la carta</p><h1 className="text-3xl font-semibold mt-2">Productos</h1><p className="text-sm text-neutral-400 mt-2">Gestiona platos, precios y disponibilidad.</p></div><div className="flex flex-wrap gap-2"><Link to="/cocina/stock" className={boton}>Stock de platos</Link><button type="button" className={dorado} disabled={!opciones.categorias.length||!!error} onClick={()=>{setAviso('');setAccion({tipo:'crear'});}}><Plus size={17}/> Nuevo producto</button><button type="button" className={boton} onClick={()=>{setCargando(true);setRevision(v=>v+1);}} disabled={cargando}><RefreshCw size={16}/> Actualizar</button></div></header>
+    <header className="flex flex-wrap items-center justify-between gap-4 mb-6"><div><p className="text-xs font-medium text-[var(--kuro-gold)]">Administración de la carta</p><h1 className="text-2xl sm:text-3xl font-semibold mt-2">Productos</h1><p className="text-sm text-neutral-400 mt-2">Gestiona platos, precios y disponibilidad.</p></div><div className="flex flex-wrap gap-2"><Link to="/cocina/stock" className={boton}>Stock de platos</Link><button type="button" className={dorado} disabled={!opciones.categorias.length||!!error} onClick={()=>{setAviso('');setAccion({tipo:'crear'});}}><Plus size={17}/> Nuevo producto</button><button type="button" className={boton} onClick={()=>{setCargando(true);setRevision(v=>v+1);}} disabled={cargando}><RefreshCw size={16}/> Actualizar</button></div></header>
     {aviso&&<p role="status" className="text-emerald-300 text-sm mb-4">{aviso}</p>}
     <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-6">{conteos.map(([n,v])=><div key={n} className="rounded-xl border border-white/10 bg-neutral-900 p-4"><p className="text-2xl text-amber-200 font-semibold">{cargando||error?'—':v}</p><p className="text-sm text-neutral-400">{n}</p></div>)}</div>
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
