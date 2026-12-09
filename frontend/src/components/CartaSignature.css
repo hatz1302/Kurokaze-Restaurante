@@ -1,0 +1,56 @@
+/* Kurokaze Signature — editorial public menu, scoped to customer experience */
+.kuro-carta{--sig-ink:#171815;--sig-paper:#f5f1e8;--sig-muted:#746f64;--sig-rule:#d9d0bf;--sig-red:#8b3830;background:var(--sig-paper);color:var(--sig-ink)}
+.signature-header{background:var(--sig-ink);color:#e5d2a9;padding:12px 20px;border-bottom:1px solid #aa8b54}
+.signature-header-inner{max-width:1120px;margin:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.signature-header-inner>button:first-child{margin-right:auto}
+.signature-header-inner>button:not(:first-child){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:5px;font-size:14px}
+.signature-content{padding-bottom:88px}
+.signature-back,.signature-location{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#625c50;min-height:44px}
+.signature-back{background:transparent;border:0;padding:8px 0;text-decoration:underline;text-underline-offset:5px}
+.signature-search{display:flex;align-items:center;gap:8px;border-bottom:1px solid #a79e8d;margin-bottom:28px;padding:0 8px;color:#746f64}
+.signature-search input{min-width:0;border:0;border-radius:0;font-size:16px}
+.signature-hero{border-radius:4px}
+.signature-hero-link{display:inline-flex;align-items:center;gap:12px;border-bottom:1px solid #c3a46a;padding:10px 0;color:#e5d2a9}
+.signature-hero .signature-foto{height:100%;min-height:220px}
+.signature-content h2:not(.kuro-chat h2){font-family:"Shippori Mincho",Georgia,serif;font-weight:600}
+.signature-categories,.signature-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}
+.signature-category,.signature-product{display:flex;flex-direction:column;text-align:left;min-width:0;background:transparent;color:var(--sig-ink);border:0;border-bottom:1px solid var(--sig-rule);padding:0 0 12px;border-radius:0}
+.signature-category .signature-foto,.signature-product .signature-foto{border-radius:3px}
+.signature-category>div:last-child{padding:12px 0 0;width:100%}
+.signature-category-meta,.signature-product-link{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#625c50;font-size:13px}
+.signature-product-copy{display:flex;flex:1;flex-direction:column;gap:8px;width:100%;padding:12px 0 0}
+.signature-product-copy>p:first-child{font-size:16px;line-height:1.35;font-weight:600}
+.signature-product-copy>strong{font-variant-numeric:tabular-nums;font-size:17px}
+.signature-product-copy>span:not(.signature-product-link){align-self:flex-start;background:transparent;padding:0;border-radius:0}
+.signature-product-link{margin-top:auto;padding-top:8px;border-top:1px solid var(--sig-rule);color:var(--sig-red);min-height:36px}
+.signature-tabs{display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:24px;border-bottom:1px solid var(--sig-rule)}
+.signature-tab{padding:12px 2px;color:#625c50;font-size:14px;border-bottom:2px solid transparent}
+.signature-tab.is-active{border-color:var(--sig-red);color:var(--sig-red);font-weight:600}
+.signature-detail{display:grid;gap:24px;align-items:start}
+.signature-foto-detalle{aspect-ratio:4/3;border-radius:4px}
+.signature-detail-copy{padding:4px 0}
+.signature-kicker{font-size:13px;color:var(--sig-red);letter-spacing:.04em}
+.signature-title{font-family:"Shippori Mincho",Georgia,serif;font-size:clamp(30px,4vw,48px);line-height:1.2;font-weight:600;margin:8px 0 16px}
+.signature-price{font-size:26px;font-weight:600;margin:20px 0 6px;font-variant-numeric:tabular-nums}
+.signature-status{display:flex;align-items:center;gap:7px;font-size:14px;color:#746f64}
+.signature-status:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.signature-status.is-available{color:#42684c}
+.signature-detail-form{margin-top:24px;border-top:1px solid var(--sig-rule);padding-top:20px;display:grid;gap:18px}
+.signature-quantity{display:flex;align-items:center;gap:14px}
+.signature-quantity>span{margin-right:auto;font-weight:500}
+.signature-step{width:44px;height:44px;border:1px solid #bfb5a4;border-radius:50%;background:transparent;color:var(--sig-ink);font-size:20px}
+.signature-add{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--sig-ink);color:var(--sig-paper);padding:15px 18px;border-radius:4px;min-height:52px;font-weight:600}
+.signature-add span{display:flex;align-items:center;gap:8px}
+.signature-add strong{white-space:nowrap}
+.signature-cart{max-width:840px;margin:auto;padding:8px 0}
+.signature-cart h1,.signature-payment h1,.signature-tracking h1{font-family:"Shippori Mincho",Georgia,serif;font-size:32px;font-weight:600}
+.signature-cart-line .signature-foto{border-radius:4px}
+.signature-payment fieldset label{border-radius:5px}
+.signature-tracking article{border:1px solid var(--sig-rule);border-radius:5px;box-shadow:none}
+.signature-footer{border-top:1px solid var(--sig-rule);padding:28px 16px 88px;display:grid;gap:6px;text-align:center;color:#625c50;font-size:13px}
+.signature-footer span:first-child{font-family:"Shippori Mincho",Georgia,serif;font-size:19px}
+.kuro-carta button:disabled{opacity:.5;cursor:not-allowed}
+@media(min-width:768px){.signature-detail{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(32px,5vw,72px)}.signature-foto-detalle{aspect-ratio:4/5;position:sticky;top:100px}.signature-categories,.signature-products{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 24px}}
+@media(min-width:1100px){.signature-products{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:480px){.signature-header{padding:10px 12px}.signature-header-inner{gap:8px}.signature-header-inner>button:first-child{flex-basis:100%;text-align:left}.signature-header-inner>button:not(:first-child){flex:1;font-size:12px;padding:8px}.signature-add{font-size:14px}.signature-content{padding-bottom:100px}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.signature-product img,.signature-category img{transition:transform 220ms ease}.signature-product:hover img,.signature-category:hover img{transform:scale(1.025)}.signature-add:hover{background:#30342d}.signature-back:hover,.signature-tab:hover{color:var(--sig-red)}}
