@@ -20,7 +20,7 @@ Sistema web académico de gestión de restaurante-bar con atención por mesas, c
 - VS Code opcional.
 - Conexión a Internet para instalar dependencias.
 
-No se requiere Docker ni una clave de Gemini para la versión actual.
+No se requiere Docker. Gemini es opcional; para el asistente híbrido configura GEMINI_API_KEY y GEMINI_MODEL en backend/.env. El servicio Python se inicia por separado.
 
 ## Preparación de MongoDB
 
@@ -86,7 +86,7 @@ Si se cambia un puerto, actualizar las URLs y orígenes correspondientes. Para u
 - Mozo: gestión de mesas, pedidos y solicitud de cuenta.
 - Cocina: recepción de pedidos, cambio de estado y disponibilidad de productos.
 - Caja: cobro registrado por efectivo, tarjeta, Yape o Plin y comprobante imprimible de demostración.
-- Administración: panel operativo inicial.
+- Administración: trabajadores, mesas y QR, productos, inventario y dashboard de ventas, ranking y márgenes estimados.
 - Actualizaciones en tiempo real con autenticación JWT.
 
 Los pagos no están integrados con pasarelas bancarias. Los comprobantes son demostrativos y no constituyen comprobantes electrónicos autorizados por SUNAT.
@@ -120,19 +120,27 @@ Kurokaze-Restaurante/
 | npm run lint | Analizar código frontend |
 | npm run build | Compilar frontend |
 
-Pruebas manuales: iniciar sesión como mozo y cocinero en ventanas independientes, enviar un pedido, marcarlo listo y comprobar las notificaciones. Verificar también el flujo de caja y que reiniciar el servidor conserve los datos. La suite automatizada de backend está pendiente.
+Pruebas manuales: iniciar sesión como mozo y cocinero en ventanas independientes, enviar un pedido, marcarlo listo y comprobar las notificaciones. Verificar también el flujo de caja y que reiniciar el servidor conserve los datos. Ejecutar `npm test --prefix backend` y las pruebas Python indicadas en ai-service/README.md.
 
-## Hoja de ruta
+## Inteligencia artificial y alcance académico
 
-- Gestión de trabajadores y permisos.
-- Administración de mesas, capacidad, comensales y QR.
-- Catálogo, costos, inventario y movimientos de stock.
-- Menú público y carrito por mesa.
-- Cuenta por visita, comandas adicionales y notas por producto.
-- Pagos y comprobantes de demostración.
-- Asistente virtual de atención al cliente con IA, limitado a la carta real.
-- Dashboard administrativo de ventas, ganancias y productos más vendidos.
-- Pruebas de integración y entrega.
+Kuro es el asistente exclusivo de la carta QR. Express consulta FastAPI en 127.0.0.1:8000; el clasificador V2 utiliza TF-IDF de palabras y caracteres y regresión logística. El recomendador usa similitud del coseno y el catálogo público con precios y disponibilidad. Gemini interpreta consultas cuando está configurado; no tiene acceso directo a MongoDB ni ejecuta cobros. El cliente confirma los productos en el carrito.
+
+El dataset V2 contiene 960 ejemplos de entrenamiento y 240 de evaluación independiente, distribuidos en doce intenciones. Los artefactos locales y reportes de evaluación no se incluyen en Git. No confundir métricas del clasificador con la calidad del chatbot híbrido completo.
+
+El dashboard separa pagos simulados, no clasificados y explícitamente no simulados. El margen basado en recetas es parcial y usa costos actuales; el escenario académico del 40% no representa utilidad real.
+
+## Catálogo visual
+
+El catálogo original contiene 105 productos. Las descripciones son referenciales. Para completar fotos individuales, registrar URL HTTPS y procedencia/licencia en backend/src/config/fotosCatalogo.json. Ejecutar primero `node backend/scripts/importarFotos.js` y después `node backend/scripts/importarFotos.js --aplicar`. No sobrescribe imágenes existentes. Las ilustraciones locales son alternativas, no fotografías. No publicar fotos sin autorización.
+
+## Demostración final
+
+1. Iniciar MongoDB, Express, Vite y FastAPI.
+2. Abrir una mesa por QR, consultar a Kuro y agregar una recomendación al carrito.
+3. Confirmar un pago simulado y comprobar cocina, entrega y cierre.
+4. Abrir el dashboard como administrador y verificar ventas, ranking e inventario.
+5. Mostrar reportes locales de evaluación V2 y explicar límites: datos sintéticos, recetas referenciales, pagos de prueba y ausencia de información nutricional verificada.
 
 ## Solución de problemas
 
