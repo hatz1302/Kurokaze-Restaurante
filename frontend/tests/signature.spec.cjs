@@ -2,9 +2,9 @@
 // npx playwright test tests/signature.spec.cjs --workers=1
 const { test, expect } = require('@playwright/test');
 const url = process.env.KURO_QR_URL;
-test.skip(!url, 'Set KURO_QR_URL to the local test table menu URL');
 for (const width of [320, 390, 768, 1440]) {
   test('Signature menu at ' + width + 'px', async ({ page }) => {
+    test.skip(!url, 'Set KURO_QR_URL to the local test table menu URL');
     await page.setViewportSize({ width, height: 850 });
     await page.goto(url);
     await expect(page.locator('.signature-category').first()).toBeVisible();
