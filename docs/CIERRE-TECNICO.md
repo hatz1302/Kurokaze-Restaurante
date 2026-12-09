@@ -16,9 +16,16 @@
 Seguir el README principal para preparar MongoDB, variables de entorno y servicios. No versionar archivos .env ni claves. Para acceso desde celular en la misma red, configurar los orígenes y URL del backend según el entorno. Usar HTTPS y secretos propios antes de publicar.
 
 ## Checklist reducido de aceptación
-- [ ] Frontend: `npm ci`, `npm run lint`, `npm run build`; comparar chunks con la compilación anterior (508.90 kB JS principal, 148.95 kB gzip, según registro previo).
+- [x] Frontend: lint, build y comparación de chunks.
+- [x] Playwright responsive y auditoría npm de ambos servicios.
 - [ ] Carta QR: búsqueda sin resultados, regreso a categorías, detalle, carrito y chatbot en móvil.
 - [ ] Operación: login por rol, pedido a cocina, cobro, liberación de mesa y stock; comprobar rechazo de accesos indebidos.
-- [ ] Dependencias: `npm audit` en frontend y backend; ejecutar pruebas existentes de IA (`python -m pytest` desde ai-service con dependencias instaladas).
+- [ ] Ejecutar pruebas existentes de IA (`python -m pytest` desde ai-service con dependencias instaladas).
 
-Las cinco verificaciones móviles previas fueron confirmadas por el usuario. Las pruebas posteriores a estos cambios quedan pendientes de ejecución; no se han medido tamaños nuevos ni certificado seguridad.
+## Evidencia de validación (8bdb7a0)
+- Lint: 0 errores y advertencias; build sin advertencia de tamaño.
+- JS principal: 509.01 a 276.75 kB (45.63 % menos); gzip: 149.03 a 88.01 kB.
+- Playwright posterior al cambio: 4/4 (320, 390, 768 y 1440 px).
+- npm audit frontend y backend: 0 vulnerabilidades reportadas.
+- Revisión estática: operacionRoutes.js protege rutas internas con JWT y restringe mutaciones por rol; stockService.js exige transacciones y descuentos condicionados; pagoQRController.js comprueba estado y vencimiento. Pendiente validar concurrencia, permisos negativos y límites de solicitudes públicas en ejecución.
+- Resultados de ejecución comunicados por el usuario; no constituyen certificación de seguridad.
