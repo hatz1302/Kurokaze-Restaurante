@@ -21,3 +21,9 @@
 .kuro-chat{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));color-scheme:light}.kuro-product img{flex-shrink:0}.kuro-message{min-width:0}.kuro-product strong{overflow-wrap:anywhere}.kuro-form button{flex-shrink:0}.kuro-history{scrollbar-width:thin}.kuro-head button{min-width:40px;min-height:40px}@media(max-width:480px){.kuro-chat{right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom))}.kuro-panel{height:min(620px,calc(100dvh - 24px - env(safe-area-inset-bottom)))}}
 
 .kuro-chat button{transition:background-color 180ms ease,color 180ms ease}.kuro-chat button:not(:disabled):hover{filter:brightness(1.06)}.kuro-message{line-height:1.55}.kuro-head{padding:12px}.kuro-history{padding:16px}
+
+/* Signature: quiet, compact concierge styling. */
+.kuro-carta .kuro-chat .kuro-launch{border:1px solid #aa8b54;border-radius:8px;box-shadow:0 4px 14px #17181522;padding:8px 14px;color:#f5f1e8}
+.kuro-carta .kuro-panel{background:#f5f1e8;border:1px solid #bfb5a4;border-radius:10px;box-shadow:0 8px 28px #17181530}
+.kuro-carta .kuro-head{color:#f5f1e8;padding:14px}.kuro-carta .kuro-head small{color:#e5d2a9}
+.kuro-carta .kuro-message{border-radius:8px;line-height:1.6}.kuro-carta .kuro-message.assistant{border:1px solid #d9d0bf}.kuro-carta .kuro-product img{border-radius:3px}.kuro-carta .kuro-product button{background:transparent;color:#8b3830;padding:6px 0;text-decoration:underline;text-underline-offset:3px}.kuro-carta .kuro-quick button{background:transparent;border:1px solid #bfb5a4;border-radius:5px}.kuro-carta .kuro-form input{border-radius:5px}.kuro-carta .kuro-form button{border-radius:5px;background:#171815;color:#f5f1e8}.kuro-carta .kuro-invite{border-radius:6px;border-color:#d9d0bf}
