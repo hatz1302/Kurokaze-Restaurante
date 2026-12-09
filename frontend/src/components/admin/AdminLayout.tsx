@@ -52,26 +52,26 @@ export function AdminLayout() {
   const campo = 'rounded-lg border border-white/15 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:border-amber-400';
   const enlace = 'flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-neutral-300 hover:bg-white/5';
   return <div className="min-h-screen bg-neutral-950 text-neutral-100 lg:flex">
-    <aside className="lg:w-64 lg:shrink-0 border-b lg:border-b-0 lg:border-r border-white/10 bg-neutral-900/60 p-5">
+    <aside className="lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:self-start lg:max-h-dvh lg:overflow-y-auto border-b lg:border-b-0 lg:border-r border-white/10 bg-neutral-900/60 p-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3"><Flame className="text-amber-400" size={28}/><div><p className="text-xs text-amber-400 tracking-widest">黒風 · クロカゼ</p><p className="font-japonesa text-xl text-amber-200 tracking-wider">KUROKAZE</p></div></div>
         <button type="button" className="lg:hidden p-2" aria-label="Menú de navegación" aria-expanded={menu} onClick={()=>setMenu(v=>!v)}><Menu/></button>
       </div>
       <nav className={(menu ? 'block' : 'hidden') + ' lg:block mt-8 space-y-2'}>
         <p className="text-xs text-neutral-500 uppercase tracking-widest px-3 mb-3">Administración</p>
-        <Link to="/admin" className={enlace+(vistaDashboard?' bg-amber-400/10 text-amber-300':'')}><LayoutDashboard size={18}/> Dashboard</Link>
-        <Link to="/admin/trabajadores" className={enlace+(!vistaDashboard&&!vistaMesas&&!vistaProductos&&!vistaInventario?' bg-amber-400/10 text-amber-300':'')}><Users size={18}/> Trabajadores</Link>
-        <Link to="/admin/mesas" className={enlace+(vistaMesas?' bg-amber-400/10 text-amber-300':'')}><Utensils size={18}/> Mesas y QR</Link>
-        <Link to="/admin/productos" className={enlace+(vistaProductos?' bg-amber-400/10 text-amber-300':'')}><Utensils size={18}/> Productos</Link>
-        <Link to="/admin/inventario" className={enlace+(vistaInventario?' bg-amber-400/10 text-amber-300':'')}><Package size={18}/> Inventario</Link>
-        <Link to="/admin/operativo" className={enlace}><LayoutDashboard size={18}/> Panel operativo</Link>
-        <Link to="/mesas" className={enlace}><Utensils size={18}/> Atención de mesas</Link>
-        <Link to="/cocina" className={enlace}><ChefHat size={18}/> Cocina</Link>
-        <Link to="/caja" className={enlace}><Wallet size={18}/> Caja</Link>
+        <Link onClick={()=>setMenu(false)} to="/admin" aria-current={vistaDashboard?'page':undefined} className={enlace+(vistaDashboard?' bg-amber-400/10 text-amber-300':'')}><LayoutDashboard size={18}/> Dashboard</Link>
+        <Link onClick={()=>setMenu(false)} to="/admin/trabajadores" aria-current={ruta === '/admin/trabajadores'?'page':undefined} className={enlace+(!vistaDashboard&&!vistaMesas&&!vistaProductos&&!vistaInventario?' bg-amber-400/10 text-amber-300':'')}><Users size={18}/> Trabajadores</Link>
+        <Link onClick={()=>setMenu(false)} to="/admin/mesas" aria-current={vistaMesas?'page':undefined} className={enlace+(vistaMesas?' bg-amber-400/10 text-amber-300':'')}><Utensils size={18}/> Mesas y QR</Link>
+        <Link onClick={()=>setMenu(false)} to="/admin/productos" aria-current={vistaProductos?'page':undefined} className={enlace+(vistaProductos?' bg-amber-400/10 text-amber-300':'')}><Utensils size={18}/> Productos</Link>
+        <Link onClick={()=>setMenu(false)} to="/admin/inventario" aria-current={vistaInventario?'page':undefined} className={enlace+(vistaInventario?' bg-amber-400/10 text-amber-300':'')}><Package size={18}/> Inventario</Link>
+        <Link onClick={()=>setMenu(false)} to="/admin/operativo" className={enlace}><LayoutDashboard size={18}/> Panel operativo</Link>
+        <Link onClick={()=>setMenu(false)} to="/mesas" className={enlace}><Utensils size={18}/> Atención de mesas</Link>
+        <Link onClick={()=>setMenu(false)} to="/cocina" className={enlace}><ChefHat size={18}/> Cocina</Link>
+        <Link onClick={()=>setMenu(false)} to="/caja" className={enlace}><Wallet size={18}/> Caja</Link>
         <div className="border-t border-white/10 pt-4 mt-6"><p className="px-3 text-sm text-neutral-300 break-words">{usuario?.nombre}</p><button type="button" className={enlace + ' w-full'} onClick={()=>{limpiarSesion();navigate('/login',{replace:true});}}><LogOut size={18}/> Cerrar sesión</button></div>
       </nav>
     </aside>
-    <main className="flex-1 min-w-0 p-4 sm:p-8">
+    <main className="flex-1 min-w-0 p-4 sm:p-8 text-left">
       {vistaDashboard ? <DashboardView /> : vistaMesas ? <MesasView /> : vistaProductos ? <ProductosView /> : vistaInventario ? <InventarioView /> : <>
       <header className="flex flex-wrap items-center justify-between gap-4 mb-7"><div><p className="text-xs uppercase tracking-widest text-amber-400">Equipo del restaurante</p><h1 className="text-3xl font-semibold mt-2">Trabajadores</h1><p className="text-sm text-neutral-400 mt-2">Gestiona las cuentas y el estado de tu equipo.</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={()=>{setAviso('');setAccion({tipo:'crear'});}} className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-neutral-950">+ Nuevo trabajador</button><button type="button" className={campo + ' flex items-center gap-2'} onClick={()=>{setCargando(true);setRevision(v=>v+1);}} disabled={cargando}><RefreshCw size={16}/> Actualizar</button></div></header>
       {aviso&&<p role="status" className="mb-4 text-sm text-emerald-300">{aviso}</p>}
