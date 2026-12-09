@@ -132,7 +132,7 @@ El dashboard separa pagos simulados, no clasificados y explícitamente no simula
 
 ## Catálogo visual
 
-El catálogo original contiene 105 productos. Las descripciones son referenciales. Para completar fotos individuales, registrar URL HTTPS y procedencia/licencia en backend/src/config/fotosCatalogo.json. Ejecutar primero `node backend/scripts/importarFotos.js` y después `node backend/scripts/importarFotos.js --aplicar`. No sobrescribe imágenes existentes. Las ilustraciones locales son alternativas, no fotografías. No publicar fotos sin autorización.
+El catálogo original contiene 105 productos. Las descripciones son referenciales. Las 105 imágenes referenciales generadas con IA se incluyen en frontend/public/productos/ en formato WebP. El registro backend/src/config/fotosCatalogo.json vincula cada nombre con su ruta local y procedencia. Ejecutar primero `node backend/scripts/importarFotos.js` y después `node backend/scripts/importarFotos.js --aplicar`. No sobrescribe imágenes existentes. Las ilustraciones de respaldo se usan si una imagen no está disponible. Las imágenes generadas no representan fotografías reales del restaurante. No publicar fotos sin autorización.
 
 ## Demostración final
 
