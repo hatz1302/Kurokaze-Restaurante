@@ -164,3 +164,21 @@ El catálogo original contiene 105 productos. Las descripciones son referenciale
 - Socket.IO no conecta: revisar sesión, URL del backend y CLIENT_ORIGIN.
 
 Proyecto académico — versión de entrega en `develop`.
+
+
+## Comprobantes académicos
+
+La carta QR y caja tradicional permiten boleta simple, boleta con DNI (8 dígitos y nombre) y factura (RUC de 11 dígitos, razón social y dirección fiscal). No existe integración RENIEC/SUNAT. Usar datos ficticios. Los comprobantes no tienen validez tributaria.
+
+En carta QR el contacto es opcional; no hay envío automático. Tras confirmar el pago, Mis pedidos permite consultar e imprimir o guardar como PDF desde el diálogo del navegador. Caja consulta la copia desde Pagos QR de prueba del día. Los pagos QR simulados no se incluyen en ventas tradicionales. Los datos QR se conservan en IntentoPagoQR; el seguimiento requiere las claves privadas del navegador y caja requiere autenticación y rol autorizado. No compartir las claves ni utilizar datos reales en la demostración.
+
+### Pruebas de aceptación pendientes de ejecución local
+
+- Ejecutar lint, build y Playwright del frontend.
+- Confirmar cada tipo de comprobante QR y comprobar coincidencia de número, importe y productos en Mis pedidos y caja.
+- Rechazar DNI/RUC incompletos, nombre o dirección requeridos vacíos; probar contacto vacío e inválido.
+- Probar pago rechazado, vencido, efectivo confirmado por caja y reintento sin duplicar pedido ni descuento de stock.
+- Reiniciar backend y comprobar recuperación de comprobantes en el mismo navegador y caja.
+- Comprobar que mozo/cocina y consultas públicas sin clave no acceden a datos personales.
+- Cobrar una orden tradicional por cada tipo de comprobante, recuperar la copia y verificar liberación de mesa y ventas.
+- Imprimir y guardar PDF desde PC y celular compatible.
