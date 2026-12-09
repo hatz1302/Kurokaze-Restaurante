@@ -15,6 +15,9 @@ import {
   UtensilsCrossed,
   Printer,
   Ban,
+  Users,
+  LayoutDashboard,
+  Armchair,
 } from 'lucide-react';
 import type { ItemOrden, Mesa, MetodoPago, Orden, Producto } from '../types/kurokaze';
 import { LEYENDA_MESAS, obtenerEstiloMesa } from '../utils/mesaColores';
@@ -564,7 +567,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
   return (
     <div className="kuro-staff kuro-interactions min-h-screen bg-neutral-950 text-neutral-100 text-left">
       <header className="border-b border-white/10 bg-neutral-900/80 backdrop-blur sticky top-0 z-20 print:hidden">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-xl bg-[var(--kuro-gold)]/15 border border-amber-400/30 text-[var(--kuro-gold)]">
               <Flame className="w-5 h-5" />
@@ -573,11 +576,11 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
               <span className="font-jp-sub block text-[10px] tracking-[0.3em] text-[var(--kuro-gold)]/90 font-semibold leading-none">
                 黒風 · クロカゼ
               </span>
-              <span className="font-japonesa block font-extrabold tracking-[0.18em] text-lg sm:text-xl bg-gradient-to-r from-amber-100 via-amber-300 to-orange-400 bg-clip-text text-transparent leading-tight">
+              <span className="font-japonesa block font-semibold tracking-[0.14em] text-lg sm:text-xl text-[var(--kuro-gold)] leading-tight">
                 KUROKAZE
               </span>
               <span className="block text-[11px] text-neutral-400 leading-tight">
-                Ruta activa: /{vista}
+                {vista === 'admin' ? 'Operación del restaurante' : vista === 'mesas' ? 'Servicio de salón' : vista === 'cocina' ? 'Estación de cocina' : 'Estación de caja'}
               </span>
             </div>
           </div>
@@ -602,6 +605,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
         </div>
       </header>
 
+      {usuario.rol === 'Admin' && <nav aria-label="Navegación administrativa" className="max-w-[1600px] mx-auto px-4 pt-4 flex flex-wrap gap-2 print:hidden">{([{to:"/admin",label:"Dashboard",icon:LayoutDashboard},{to:"/admin/operativo",label:"Operación",icon:UtensilsCrossed},{to:"/mesas",label:"Mozo",icon:Armchair},{to:"/cocina",label:"Cocina",icon:ChefHat},{to:"/caja",label:"Caja",icon:CreditCard}]).map(({to,label,icon:Icon})=><Link key={to} to={to} aria-current={to===(vista==="admin"?"/admin/operativo":"/"+vista)?"page":undefined} className={"inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm "+(to===(vista==="admin"?"/admin/operativo":"/"+vista)?"border-[var(--kuro-gold)] text-[var(--kuro-gold)]":"border-white/10 text-neutral-300 hover:bg-white/5")}><Icon size={16}/>{label}</Link>)}</nav>}
       {aviso && (
         <div className="max-w-7xl mx-auto px-4 pt-4 print:hidden">
           <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-sm text-emerald-200 flex items-center gap-2">
@@ -613,7 +617,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
 
       <main className="max-w-7xl mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-6">
         {mostrarMesas && (
-          <section className="lg:col-span-7 space-y-4 print:hidden">
+          <section className={`${mostrarCocina || mostrarCaja ? "lg:col-span-7" : "lg:col-span-12"} space-y-4 print:hidden`}>
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-semibold text-base flex items-center gap-2">
@@ -659,7 +663,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                     key={mesa._id}
                     disabled={abriendo}
                     onClick={() => seleccionarMesa(mesa)}
-                    className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${estilo.claseTarjeta} ${
+                    className={`p-4 rounded-xl border text-left transition cursor-pointer hover:brightness-110 ${estilo.claseTarjeta} ${
                       seleccionada ? 'ring-2 ring-amber-400' : ''
                     }`}
                   >
@@ -667,8 +671,8 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                       <span className="font-bold text-sm">{mesa.codigo}</span>
                       <span className={`w-2.5 h-2.5 rounded-full ${estilo.clasePunto}`} />
                     </div>
-                    <div className="text-xs opacity-80 mt-1">{estilo.etiqueta}</div>
-                    <div className="text-xs opacity-80 mt-1">{ordenDeMesa ? (ordenDeMesa.comensales == null ? "Comensales sin registrar" : ordenDeMesa.comensales + " / " + mesa.capacidad + " personas") : "Capacidad: " + mesa.capacidad + " personas"}</div>
+                    <svg aria-hidden="true" viewBox="0 0 80 48" className="w-16 h-12 mx-auto my-2 opacity-65" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="23" y="13" width="34" height="22" rx="4"/><rect x="31" y="3" width="18" height="6" rx="2"/><rect x="31" y="39" width="18" height="6" rx="2"/>{mesa.capacidad>2&&<><rect x="13" y="17" width="6" height="14" rx="2"/><rect x="61" y="17" width="6" height="14" rx="2"/></>}</svg><div className="text-sm font-medium">{estilo.etiqueta}</div>
+                    <div className="flex items-center gap-1.5 text-xs opacity-80 mt-1"><Users size={13} aria-hidden="true"/>{ordenDeMesa ? (ordenDeMesa.comensales == null ? "Comensales sin registrar" : ordenDeMesa.comensales + " / " + mesa.capacidad + " personas") : "Capacidad: " + mesa.capacidad + " personas"}</div>
                     {ordenDeMesa && ordenDeMesa.total > 0 && (
                       <div className="text-xs font-semibold mt-1.5">{money(ordenDeMesa.total)}</div>
                     )}
@@ -835,12 +839,12 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
         <section className={`${mostrarMesas ? 'lg:col-span-5' : 'lg:col-span-12'} space-y-4`}>
           {mostrarCocina && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 space-y-4 print:hidden">
-              <h3 className="font-semibold text-sm flex items-center gap-2">
+              <h3 className="font-semibold text-lg flex items-center gap-2">
                 <ChefHat className="w-4 h-4 text-[var(--kuro-gold)]" /> Cocina ({ordenesCocina.length} en preparación)
               </h3>
 
               {ordenesCocina.length === 0 ? (
-                <p className="text-xs text-neutral-400">No hay órdenes pendientes en cocina.</p>
+                <div className="rounded-xl border border-dashed border-white/15 py-8 text-center text-neutral-400"><ChefHat className="mx-auto mb-3 opacity-60" size={28}/><p className="text-sm font-medium text-neutral-200">Cocina al día</p><p className="text-sm mt-1">No hay órdenes pendientes en cocina.</p></div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {ordenesCocina.map((ord) => (
@@ -878,7 +882,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                       key={sec}
                       type="button"
                       onClick={() => setSeccionDisponibilidad(sec)}
-                      className={`px-2 py-0.5 rounded-full text-[10px] border transition cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg text-xs border transition cursor-pointer ${
                         seccionDisponibilidad === sec
                           ? 'bg-[var(--kuro-gold)] text-neutral-950 font-semibold border-amber-400'
                           : 'bg-neutral-900 text-neutral-300 border-white/10 hover:bg-white/10'
@@ -922,13 +926,13 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
           {mostrarCaja && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 space-y-4 print:hidden">
               <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-sm flex items-center gap-2">
+                <h3 className="font-semibold text-lg flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-[var(--kuro-gold)]" /> Caja y Cobros ({ordenesPorCobrar.length} órdenes)
                 </h3>
               </div>
 
               {ordenesPorCobrar.length === 0 ? (
-                <p className="text-xs text-neutral-400">No hay órdenes pendientes de cobro.</p>
+                <div className="rounded-xl border border-dashed border-white/15 py-8 text-center text-neutral-400"><Receipt className="mx-auto mb-3 opacity-60" size={28}/><p className="text-sm font-medium text-neutral-200">Caja al día</p><p className="text-sm mt-1">No hay órdenes pendientes de cobro.</p></div>
               ) : (
                 <div className="space-y-3">
                   <div className="flex flex-wrap gap-1.5">
@@ -1109,7 +1113,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
               <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 space-y-3 print:hidden">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="font-semibold text-sm">Ventas del Día ({ventasHoy.length} boletas)</h3>
+                    <h3 className="font-semibold text-lg">Ventas del Día ({ventasHoy.length} boletas)</h3>
                     <p className="text-[11px] text-neutral-400">Registro persistente de cobros emitidos hoy</p>
                   </div>
                   <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
@@ -1124,7 +1128,7 @@ export function PanelOperativo({ vista }: PanelOperativoProps) {
                       className="rounded-xl bg-neutral-900/80 border border-white/10 px-2.5 py-2"
                     >
                       <span className="text-neutral-400 block">{m}</span>
-                      <span className="font-semibold text-neutral-100">{money(totalesPorMetodo[m] || 0)}</span>
+                      <span className="font-semibold text-xl text-neutral-100">{money(totalesPorMetodo[m] || 0)}</span>
                     </div>
                   ))}
                 </div>
