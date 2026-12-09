@@ -79,7 +79,9 @@ const listarOrdenes = async (req, res) => {
       filtro.estado = req.query.estado;
     }
 
-    const ordenes = await Orden.find(filtro)
+    const consulta = Orden.find(filtro);
+    if(['Cajero','Admin'].includes(req.usuario?.rol))consulta.select('+pago.clienteDni +pago.clienteNombre +pago.clienteRuc +pago.clienteDireccion');
+    const ordenes = await consulta
       .populate('mozoId', 'nombre rol')
       .sort({ createdAt: -1 });
 
@@ -308,9 +310,12 @@ const procesarPago = async (req, res) => {
 
     const dniLimpio = cliente?.dni ? String(cliente.dni).trim() : '';
     const nombreCliente = cliente?.nombre ? String(cliente.nombre).trim() : '';
-    const tipoDoc = dniLimpio ? 'DNI' : 'SIMPLE';
+    const tipoDoc = cliente?.tipo || (dniLimpio ? 'DNI' : 'SIMPLE');
+    const ruc=typeof cliente?.ruc==='string'?cliente.ruc.trim():'';
+    const direccion=typeof cliente?.direccion==='string'?cliente.direccion.trim():'';
+    if(!['SIMPLE','DNI','FACTURA'].includes(tipoDoc)||nombreCliente.length>200||direccion.length>250||(tipoDoc==='DNI'&&(!/^\d{8}$/.test(dniLimpio)||!nombreCliente))||(tipoDoc==='FACTURA'&&(!/^\d{11}$/.test(ruc)||!nombreCliente||!direccion)))return res.status(400).json({message:'Datos del comprobante inválidos'});
 
-    const comprobante = generarComprobante(metodo);
+    const comprobante = tipoDoc==='FACTURA'?'F-'+orden.id:generarComprobante(metodo);
     orden.estado = 'PAGADO';
     orden.pago = {
       metodo,
@@ -318,8 +323,10 @@ const procesarPago = async (req, res) => {
       vuelto: vueltoNum,
       comprobante,
       tipoComprobante: tipoDoc,
-      clienteDni: dniLimpio || null,
-      clienteNombre: nombreCliente || null,
+      clienteDni: tipoDoc==='DNI'?dniLimpio:null,
+      clienteNombre: tipoDoc==='SIMPLE'?null:nombreCliente,
+      clienteRuc: tipoDoc==='FACTURA'?ruc:null,
+      clienteDireccion: tipoDoc==='FACTURA'?direccion:null,
       pagadoEn: new Date()
     };
     const session=await mongoose.startSession();
@@ -341,7 +348,7 @@ const procesarPago = async (req, res) => {
 
     const io = req.app.get('io');
     if (io) {
-      io.emit('orden:pagada', { orden, mesa: mesaActualizada, comprobante });
+      io.emit('orden:pagada', { orden: await Orden.findById(orden._id), mesa: mesaActualizada, comprobante });
       if (mesaActualizada) io.emit('mesa:actualizada', mesaActualizada);
     }
 
