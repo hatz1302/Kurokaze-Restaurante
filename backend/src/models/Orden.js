@@ -29,6 +29,11 @@ const ordenSchema = new mongoose.Schema({
     montoRecibido: { type: Number, default: null },
     vuelto: { type: Number, default: null },
     comprobante: { type: String, default: null },
+    tipoComprobante: {type:String,enum:['SIMPLE','DNI','FACTURA']},
+    clienteDni: {type:String,select:false},
+    clienteNombre: {type:String,select:false},
+    clienteRuc: {type:String,select:false},
+    clienteDireccion: {type:String,select:false},
     pagadoEn: { type: Date, default: null }
   },
   atencionQR: { type: mongoose.Schema.Types.ObjectId, ref: 'Orden', index: true },
