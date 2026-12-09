@@ -12,8 +12,8 @@ export function obtenerEstiloMesa(mesa: Mesa, ordenActiva?: Orden | null): Estil
   if (mesa.estado === 'Libre' || !ordenActiva || estadoOrden === 'CANCELADO') {
     return {
       etiqueta: 'Libre',
-      claseTarjeta: 'bg-white text-neutral-900 border-neutral-300',
-      clasePunto: 'bg-white border border-neutral-400',
+      claseTarjeta: 'bg-neutral-800 text-neutral-100 border-neutral-700',
+      clasePunto: 'bg-neutral-400 border border-neutral-300',
     };
   }
 
@@ -42,7 +42,7 @@ export function obtenerEstiloMesa(mesa: Mesa, ordenActiva?: Orden | null): Estil
 }
 
 export const LEYENDA_MESAS = [
-  { etiqueta: 'Libre', clasePunto: 'bg-white border border-neutral-400' },
+  { etiqueta: 'Libre', clasePunto: 'bg-neutral-400 border border-neutral-300' },
   { etiqueta: 'En cocina / Ocupada', clasePunto: 'bg-amber-400' },
   { etiqueta: 'Plato listo', clasePunto: 'bg-emerald-400' },
   { etiqueta: 'Pagado', clasePunto: 'bg-sky-400' },
