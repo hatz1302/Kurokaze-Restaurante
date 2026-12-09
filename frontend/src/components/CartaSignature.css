@@ -69,3 +69,47 @@
 @media(prefers-reduced-motion:reduce){.signature-category img,.signature-product img{transform:none!important;transition:none!important}}
 
 .signature-choice-note{margin-top:14px;border-left:2px solid #aa8b54;padding:9px 12px;color:#625c50;font-size:14px;line-height:1.6;background:#ece6d9}
+
+/* Design system v1 — mobile first, public scope only */
+.kuro-carta{--sig-gold:#c3a46a;--sig-green:#42684c;--sig-focus:#8b3830;--sig-radius:6px;--sig-touch:44px;--sig-width:1120px;--sig-gutter:clamp(16px,4vw,32px)}
+.kuro-carta .signature-content,.kuro-carta .signature-header-inner{width:100%;max-width:var(--sig-width);margin-inline:auto;box-sizing:border-box}
+.kuro-carta .signature-content{padding-inline:var(--sig-gutter)}
+.kuro-carta :is(button,input,textarea,select):focus-visible{outline:2px solid var(--sig-focus);outline-offset:3px}
+.kuro-carta .signature-header button:focus-visible{outline-color:var(--sig-gold)}
+.kuro-carta :is(input,textarea,select){font-size:16px}
+.kuro-carta .signature-cart-line button,.kuro-carta .signature-payment button,.kuro-carta .signature-tracking button{min-height:var(--sig-touch)}
+.kuro-carta .signature-hero [aria-label="Controles del carrusel"] button{min-width:44px;min-height:44px}
+.kuro-carta .signature-hero [aria-label="Controles del carrusel"] button[aria-pressed]{min-width:24px;min-height:44px;background:transparent!important;position:relative}
+.kuro-carta .signature-hero [aria-label="Controles del carrusel"] button[aria-pressed]::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#aaa;inset:0;margin:auto}
+.kuro-carta .signature-hero [aria-label="Controles del carrusel"] button[aria-pressed="true"]::after{background:var(--sig-gold)}
+.kuro-carta .signature-tab{min-height:44px}
+.kuro-carta .signature-detail-form textarea{background:#fffdf8!important;border-radius:var(--sig-radius);resize:vertical}
+.kuro-carta .signature-product-copy>p.line-clamp-2{font-size:13px}
+.kuro-carta .signature-add:active:not(:disabled){background:#34352f}
+.kuro-carta .signature-add span{min-width:0}
+@media(max-width:767px){
+ .kuro-carta .signature-content{padding-top:12px;padding-bottom:96px}
+ .kuro-carta .signature-header-inner>button:first-child{flex-basis:auto;margin-right:auto}
+ .kuro-carta .signature-header-inner>button:not(:first-child){flex:0 1 auto;min-width:44px}
+ .kuro-carta .signature-header-inner>button:not(:first-child) span{font-size:12px}
+ .kuro-carta .signature-header-inner{justify-content:space-between;gap:8px}
+ .kuro-carta .signature-header-inner>button:first-child{flex-basis:100%;text-align:center}
+ .kuro-carta .signature-header-inner>button:not(:first-child){flex:1}
+ .kuro-carta .signature-content nav{margin-bottom:8px}
+ .kuro-carta .signature-search{margin-bottom:18px}
+ .kuro-carta .signature-hero .signature-foto{min-height:0;aspect-ratio:16/10}
+ .kuro-carta .signature-hero [aria-label="Controles del carrusel"]{gap:3px;padding:4px}
+ .kuro-carta .signature-tabs{gap:0 12px;margin-bottom:16px}
+ .kuro-carta .signature-tab{font-size:13px}
+ .kuro-carta .signature-products,.kuro-carta .signature-categories{gap:20px 12px}
+ .kuro-carta .signature-product-copy{gap:5px}
+ .kuro-carta .signature-product-copy>p:first-child{font-size:15px}
+ .kuro-carta .signature-detail{gap:18px}
+ .kuro-carta .signature-title{font-size:clamp(28px,7vw,36px)}
+ .kuro-carta .signature-foto-detalle{aspect-ratio:4/3}
+ .kuro-carta .signature-detail-form{gap:14px}
+ .kuro-carta .signature-add{min-height:56px;padding:12px}
+ .kuro-carta .signature-footer{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+ .kuro-carta .kuro-chat .kuro-launch{min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){.kuro-carta *, .kuro-carta *::before,.kuro-carta *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
