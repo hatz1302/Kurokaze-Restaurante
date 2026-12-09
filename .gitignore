@@ -8,3 +8,8 @@ frontend/.env
 dist/
 frontend/dist/
 !.env.example
+
+# Playwright generated artifacts (root and nested)
+test-results/
+playwright-report/
+playwright/.cache/
