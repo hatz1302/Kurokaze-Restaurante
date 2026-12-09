@@ -57,8 +57,9 @@ function Seguimiento({qrId,claves,volver}:{qrId:string;claves:string[];volver:()
 }
 function Foto({producto}:{producto:Producto}) {
  const [fallo,setFallo]=useState(false);
- return <div className="aspect-[4/3] bg-stone-200 overflow-hidden flex items-center justify-center">
- {producto.imagenUrl && !fallo ? <img src={producto.imagenUrl} alt={producto.nombre} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFallo(true)} className="w-full h-full object-cover"/> : <IlustracionPlato categoria={producto.categoria}/>}
+ return <div className="relative w-full aspect-[4/3] bg-stone-200 overflow-hidden flex items-center justify-center">
+ {producto.imagenUrl && !fallo ? <img src={producto.imagenUrl} alt={producto.nombre} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFallo(true)} decoding="async" className="w-full h-full object-cover"/> : <IlustracionPlato categoria={producto.categoria}/>}
+ {producto.imagenUrl.startsWith("/productos/")&&!fallo&&<span className="absolute bottom-1 right-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] text-white">Imagen referencial</span>}
  </div>;
 }
 
@@ -323,7 +324,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  },[simulacion,restante,enviando]);
  function inicio(){setVerPago(false);setVerSeguimiento(false);setEdicion(null);setVerOrden(false);setAviso('');setCategoria(null);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
  function abrirCategoria(cat:string){setCategoria(cat);setBusqueda('');setDetalle(null);window.scrollTo(0,0);}
- return <main className="min-h-screen w-full min-w-0 max-w-full bg-[#f7f1e6] text-stone-900 [overflow-wrap:anywhere]">
+ return <main className="min-h-screen w-full min-w-0 max-w-full [color-scheme:light] bg-[#f7f1e6] text-stone-900 [overflow-wrap:anywhere]">
  {toast&&!enviando&&!verSeguimiento&&<div className="fixed bottom-4 inset-x-3 z-40 mx-auto max-w-sm rounded-2xl bg-[#211e19] text-white p-4 shadow-xl text-left"><div role="status"><p className="font-bold text-emerald-300">✓ ¡Agregado al carrito!</p><p className="text-sm">{toast.nombre} × {toast.cantidad}</p></div><div className="flex flex-wrap items-center justify-between gap-2 mt-2"><button type="button" onClick={()=>{setToast(null);setVerSeguimiento(false);setVerOrden(true);setEdicion(null);window.scrollTo(0,0);}} className="!bg-[#e8c779] !text-stone-900 rounded-lg px-3 py-2 text-sm font-bold">Ver mi pedido ({unidades})</button><button type="button" aria-label="Cerrar aviso" onClick={()=>setToast(null)} className="!bg-transparent !text-white px-2 py-1">✕</button></div></div>}
  {simulacion&&!enviando&&<div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-6"><section role="dialog" aria-modal="true" aria-labelledby="simulacion-titulo" className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-[#f7f1e6] p-5 sm:p-7 text-left space-y-5 shadow-xl">
   <div className="space-y-2"><p className="text-xs font-bold uppercase tracking-widest text-stone-600">Entorno de prueba</p><h2 id="simulacion-titulo" className="text-2xl font-bold !text-stone-900">Pago con {simulacion.metodo||'simulador'}</h2><p className="text-sm text-stone-600">No se realizará ningún cobro real.</p></div>
@@ -394,7 +395,7 @@ function CartaMesa({qrId}:{qrId:string|undefined}){
  <h2 className="text-2xl font-bold !text-stone-900 mb-4">{categoria||'Resultados de búsqueda'}</h2>
  {!filtrados.length&&<p>No encontramos productos.</p>}
  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
- {filtrados.map(p=><button key={p.id} onClick={()=>abrirProducto(p.id)} className="!p-0 !bg-white !text-stone-900 text-left rounded-2xl overflow-hidden border border-stone-200 shadow-sm flex flex-col transition-shadow hover:shadow-lg focus-visible:ring-2 focus-visible:ring-amber-500"><Foto key={p.imagenUrl} producto={p}/><div className="p-3 flex flex-col flex-1 gap-2 w-full"><p className="font-bold break-words">{p.nombre}</p>{p.descripcion&&<p className="text-xs text-stone-600 line-clamp-2">{p.descripcion}</p>}<strong>{soles(p.precio)}</strong><span className={'text-xs rounded-full px-2 py-1 '+(p.disponible?'bg-emerald-100 text-emerald-900':'bg-stone-200 text-stone-700')}>{p.disponible?'Disponible':'No disponible'}</span><span className="text-sm rounded-lg px-2 py-2 text-center !bg-[#211e19] !text-[#e8c779]">{p.disponible?'Agregar al carrito':'Ver detalle'}</span></div></button>)}
+ {filtrados.map(p=><button key={p.id} onClick={()=>abrirProducto(p.id)} className="!p-0 !bg-white !text-stone-900 text-left rounded-2xl overflow-hidden border border-stone-200 shadow-sm flex flex-col transition-shadow hover:shadow-lg focus-visible:ring-2 focus-visible:ring-amber-500"><Foto key={p.imagenUrl} producto={p}/><div className="p-3 flex flex-col flex-1 gap-2 w-full"><p className="font-bold break-words">{p.nombre}</p>{p.descripcion&&<p className="text-xs text-stone-600 line-clamp-2">{p.descripcion}</p>}<strong>{soles(p.precio)}</strong><span className={'text-xs rounded-full px-2 py-1 '+(p.disponible?'bg-emerald-100 text-emerald-900':'bg-stone-200 text-stone-700')}>{p.disponible?'Disponible':'No disponible'}</span><span className="mt-auto text-sm rounded-lg px-2 py-2 text-center !bg-[#211e19] !text-[#e8c779]">{p.disponible?'Agregar al carrito':'Ver detalle'}</span></div></button>)}
  </div></section>}
  </>}
  </>}
